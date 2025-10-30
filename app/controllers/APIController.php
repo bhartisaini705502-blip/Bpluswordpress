@@ -23,9 +23,20 @@ class APIController extends BaseController {
         
         $productModel = new Product();
         
-        // Check if search is a barcode/SKU (numeric or specific format)
         if (!empty($search)) {
-            // First try exact SKU match
+            // First try exact barcode match (_ywbc_barcode_display_value)
+            $product = $productModel->getProductByBarcode($search);
+            if ($product) {
+                $this->json([
+                    'success' => true,
+                    'products' => [$product],
+                    'is_barcode' => true,
+                    'total' => 1
+                ]);
+                return;
+            }
+            
+            // Then try exact SKU match
             $product = $productModel->getProductBySku($search);
             if ($product) {
                 $this->json([
@@ -37,7 +48,7 @@ class APIController extends BaseController {
                 return;
             }
             
-            // Otherwise search by name/SKU
+            // Otherwise search by name/SKU/barcode (partial match)
             $products = $productModel->searchProducts($search, $limit);
         } else {
             $products = $productModel->getAllProducts($limit, $offset);

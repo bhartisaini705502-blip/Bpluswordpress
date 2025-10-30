@@ -42,7 +42,44 @@ class Product extends BaseModel {
     }
 
     /**
-     * Search products by name or SKU
+     * Search product by barcode (exact match)
+     */
+    public function getProductByBarcode($barcode) {
+        $sql = "SELECT 
+                    p.ID as id,
+                    p.post_title as name,
+                    p.post_content as description,
+                    pm1.meta_value as price,
+                    pm2.meta_value as regular_price,
+                    pm3.meta_value as sale_price,
+                    pm4.meta_value as stock_quantity,
+                    pm5.meta_value as stock_status,
+                    pm6.meta_value as sku,
+                    pm7.meta_value as barcode,
+                    pm8.meta_value as tax_class,
+                    pm9.meta_value as tax_status
+                FROM {$this->prefix}posts p
+                INNER JOIN {$this->prefix}postmeta pm7 ON p.ID = pm7.post_id AND pm7.meta_key = '_ywbc_barcode_display_value'
+                LEFT JOIN {$this->prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_price'
+                LEFT JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_regular_price'
+                LEFT JOIN {$this->prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_sale_price'
+                LEFT JOIN {$this->prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_stock'
+                LEFT JOIN {$this->prefix}postmeta pm5 ON p.ID = pm5.post_id AND pm5.meta_key = '_stock_status'
+                LEFT JOIN {$this->prefix}postmeta pm6 ON p.ID = pm6.post_id AND pm6.meta_key = '_sku'
+                LEFT JOIN {$this->prefix}postmeta pm8 ON p.ID = pm8.post_id AND pm8.meta_key = '_tax_class'
+                LEFT JOIN {$this->prefix}postmeta pm9 ON p.ID = pm9.post_id AND pm9.meta_key = '_tax_status'
+                WHERE pm7.meta_value = ?
+                AND p.post_type = 'product'
+                AND p.post_status = 'publish'
+                LIMIT 1";
+        
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$barcode]);
+        return $stmt->fetch();
+    }
+
+    /**
+     * Search products by name, SKU, or barcode
      */
     public function searchProducts($query, $limit = 20) {
         $searchTerm = "%{$query}%";
@@ -52,21 +89,31 @@ class Product extends BaseModel {
                     p.post_title as name,
                     p.post_content as description,
                     pm1.meta_value as price,
-                    pm2.meta_value as stock_quantity,
-                    pm3.meta_value as stock_status,
-                    pm4.meta_value as sku
+                    pm2.meta_value as regular_price,
+                    pm3.meta_value as sale_price,
+                    pm4.meta_value as stock_quantity,
+                    pm5.meta_value as stock_status,
+                    pm6.meta_value as sku,
+                    pm7.meta_value as barcode,
+                    pm8.meta_value as tax_class,
+                    pm9.meta_value as tax_status
                 FROM {$this->prefix}posts p
                 LEFT JOIN {$this->prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_price'
-                LEFT JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_stock'
-                LEFT JOIN {$this->prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_stock_status'
-                LEFT JOIN {$this->prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_sku'
+                LEFT JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_regular_price'
+                LEFT JOIN {$this->prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_sale_price'
+                LEFT JOIN {$this->prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_stock'
+                LEFT JOIN {$this->prefix}postmeta pm5 ON p.ID = pm5.post_id AND pm5.meta_key = '_stock_status'
+                LEFT JOIN {$this->prefix}postmeta pm6 ON p.ID = pm6.post_id AND pm6.meta_key = '_sku'
+                LEFT JOIN {$this->prefix}postmeta pm7 ON p.ID = pm7.post_id AND pm7.meta_key = '_ywbc_barcode_display_value'
+                LEFT JOIN {$this->prefix}postmeta pm8 ON p.ID = pm8.post_id AND pm8.meta_key = '_tax_class'
+                LEFT JOIN {$this->prefix}postmeta pm9 ON p.ID = pm9.post_id AND pm9.meta_key = '_tax_status'
                 WHERE p.post_type = 'product'
                 AND p.post_status = 'publish'
-                AND (p.post_title LIKE ? OR pm4.meta_value LIKE ?)
+                AND (p.post_title LIKE ? OR pm6.meta_value LIKE ? OR pm7.meta_value LIKE ?)
                 LIMIT ?";
         
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$searchTerm, $searchTerm, $limit]);
+        $stmt->execute([$searchTerm, $searchTerm, $searchTerm, $limit]);
         return $stmt->fetchAll();
     }
 
