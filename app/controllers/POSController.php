@@ -202,38 +202,59 @@ class POSController extends BaseController {
             $this->json(['success' => false, 'message' => 'Invalid discount percentage'], 400);
         }
         
-        // Validate cart items and rebuild pricing from database
+        // Tax rate mapping
+        $taxRates = [
+            'standard' => 0.18,
+            'reduced-rate' => 0.05,
+            'zero-rate' => 0.00,
+            '' => 0.18
+        ];
+        
+        // Validate cart items and calculate per-product pricing
         $productModel = new Product();
         $subtotal = 0;
+        $totalTax = 0;
+        $totalItemDiscounts = 0;
         $lineItems = [];
         
         foreach ($cart as $item) {
-            // Validate cart item structure
             if (!isset($item['id']) || !isset($item['quantity'])) {
                 $this->json(['success' => false, 'message' => 'Invalid cart item data'], 400);
             }
             
             $productId = (int) $item['id'];
             $quantity = (int) $item['quantity'];
+            $itemDiscount = floatval($item['item_discount'] ?? 0);
             
             if ($quantity <= 0) {
                 $this->json(['success' => false, 'message' => 'Invalid quantity'], 400);
             }
             
-            // Fetch authoritative price from database
+            // Fetch from database
             $product = $productModel->getProduct($productId);
             if (!$product) {
                 $this->json(['success' => false, 'message' => "Product {$productId} not found"], 404);
             }
             
-            // Use database price, not client-submitted price
             $price = floatval($product['price']);
-            if ($price < 0) {
-                $this->json(['success' => false, 'message' => 'Invalid product price'], 400);
+            $taxClass = $product['tax_class'] ?? '';
+            $taxStatus = $product['tax_status'] ?? 'taxable';
+            
+            // Calculate per-item pricing
+            $itemSubtotal = $price * $quantity;
+            $itemDiscountTotal = $itemDiscount * $quantity;
+            $taxablePrice = $price - $itemDiscount;
+            
+            // Calculate tax per product
+            $itemTax = 0;
+            if ($taxStatus === 'taxable') {
+                $taxRate = $taxRates[$taxClass] ?? $taxRates['standard'];
+                $itemTax = ($taxablePrice * $taxRate) * $quantity;
             }
             
-            $itemTotal = $price * $quantity;
-            $subtotal += $itemTotal;
+            $subtotal += $itemSubtotal;
+            $totalItemDiscounts += $itemDiscountTotal;
+            $totalTax += $itemTax;
             
             $lineItems[] = [
                 'product_id' => $productId,
@@ -241,10 +262,9 @@ class POSController extends BaseController {
             ];
         }
         
-        $discount = ($discountPercent > 0) ? calculateDiscount($subtotal, $discountPercent) : 0;
-        $taxableAmount = $subtotal - $discount;
-        $tax = calculateTax($taxableAmount, $this->config['pos']['default_tax_rate']);
-        $total = $taxableAmount + $tax;
+        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($subtotal, $discountPercent) : 0;
+        $totalDiscounts = $globalDiscount + $totalItemDiscounts;
+        $total = $subtotal - $totalDiscounts + $totalTax;
         
         // Validate split payments if applicable
         if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
@@ -352,8 +372,8 @@ class POSController extends BaseController {
                 'completed',
                 $paymentMethodUI,
                 $subtotal,
-                $discount,
-                $tax,
+                $totalDiscounts,
+                $totalTax,
                 $total
             ]);
             
