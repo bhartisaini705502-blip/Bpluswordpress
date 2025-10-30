@@ -163,26 +163,29 @@ class POSController extends BaseController {
         // Validate CSRF token
         $this->validateCsrf();
         
-        // Get cart from POST data (sent by JavaScript)
-        $cartData = getPost('cart_data');
-        if (!empty($cartData)) {
-            $cart = json_decode($cartData, true);
-        } else {
-            // Fallback to session cart for backward compatibility
-            $cart = Session::get('cart', []);
+        // Get JSON payload (JavaScript sends application/json)
+        $jsonPayload = file_get_contents('php://input');
+        $postData = json_decode($jsonPayload, true);
+        
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            $this->json(['success' => false, 'message' => 'Invalid JSON payload'], 400);
         }
+        
+        // Get cart from POST data
+        $cart = $postData['cart'] ?? [];
         
         if (empty($cart)) {
             $this->json(['success' => false, 'message' => 'Cart is empty'], 400);
         }
         
         // Validate input data
-        $customerId = (int) getPost('customer_id', 0);
-        $paymentMethodUI = sanitize(getPost('payment_method', 'cash'));
-        $discountPercent = floatval(getPost('discount', 0));
+        $customerId = (int) ($postData['customer_id'] ?? 0);
+        $paymentMethodUI = sanitize($postData['payment_method'] ?? 'cash');
+        $discountPercent = floatval($postData['discount_percent'] ?? 0);
+        $splitPayments = $postData['split_payments'] ?? [];
         
         // Validate and map payment method to WooCommerce gateway ID
-        if (!in_array($paymentMethodUI, ['cash', 'card', 'upi'])) {
+        if (!in_array($paymentMethodUI, ['cash', 'card', 'upi', 'split'])) {
             $this->json(['success' => false, 'message' => 'Invalid payment method'], 400);
         }
         
@@ -243,6 +246,31 @@ class POSController extends BaseController {
         $tax = calculateTax($taxableAmount, $this->config['pos']['default_tax_rate']);
         $total = $taxableAmount + $tax;
         
+        // Validate split payments if applicable
+        if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
+            if (!is_array($splitPayments)) {
+                $this->json(['success' => false, 'message' => 'Invalid split payments format'], 400);
+            }
+            
+            $splitTotal = 0;
+            foreach ($splitPayments as $payment) {
+                if (!isset($payment['amount']) || !isset($payment['method'])) {
+                    $this->json(['success' => false, 'message' => 'Invalid split payment data'], 400);
+                }
+                $splitTotal += floatval($payment['amount']);
+            }
+            
+            // Validate split payment total matches order total (with 0.01 tolerance)
+            if (abs($splitTotal - $total) > 0.01) {
+                $this->json([
+                    'success' => false, 
+                    'message' => 'Split payment total does not match order total',
+                    'split_total' => $splitTotal,
+                    'order_total' => $total
+                ], 400);
+            }
+        }
+        
         // Create order via WooCommerce API
         $wcApi = new WooCommerceAPI();
         
@@ -301,6 +329,101 @@ class POSController extends BaseController {
             ], 500);
         }
         
+        // Save to POS tables
+        $db = Database::getInstance();
+        
+        try {
+            $db->beginTransaction();
+            
+            // Generate unique order number
+            $orderNumber = 'POS-' . date('Ymd') . '-' . str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT);
+            
+            // Insert into pos_orders
+            $db->query("
+                INSERT INTO pos_orders 
+                (order_number, user_id, customer_id, wc_order_id, order_status, payment_method, 
+                subtotal, discount_amount, tax_amount, total, order_date, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+            ", [
+                $orderNumber,
+                Session::get('user_id'),
+                $customerId,
+                $order['id'],
+                'completed',
+                $paymentMethodUI,
+                $subtotal,
+                $discount,
+                $tax,
+                $total
+            ]);
+            
+            $posOrderId = $db->lastInsertId();
+            
+            // Insert order items into pos_order_items
+            foreach ($cart as $item) {
+                $productId = (int) $item['id'];
+                $quantity = (int) $item['quantity'];
+                
+                $product = $productModel->getProduct($productId);
+                $price = floatval($product['price']);
+                $itemTotal = $price * $quantity;
+                
+                $db->query("
+                    INSERT INTO pos_order_items 
+                    (order_id, product_id, product_name, product_sku, quantity, unit_price, line_total, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                ", [
+                    $posOrderId,
+                    $productId,
+                    $product['name'],
+                    $product['sku'] ?? '',
+                    $quantity,
+                    $price,
+                    $itemTotal
+                ]);
+            }
+            
+            // Insert payment records into pos_payments
+            if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
+                // Handle split payments - multiple payment records
+                foreach ($splitPayments as $payment) {
+                    $paymentAmount = floatval($payment['amount'] ?? 0);
+                    $paymentMethod = sanitize($payment['method'] ?? 'cash');
+                    $transactionId = sanitize($payment['reference'] ?? '');
+                    
+                    if ($paymentAmount > 0) {
+                        $db->query("
+                            INSERT INTO pos_payments 
+                            (order_id, payment_method, amount, transaction_id, payment_status, payment_date, created_at)
+                            VALUES (?, ?, ?, ?, 'completed', NOW(), NOW())
+                        ", [
+                            $posOrderId,
+                            $paymentMethod,
+                            $paymentAmount,
+                            $transactionId
+                        ]);
+                    }
+                }
+            } else {
+                // Single payment
+                $db->query("
+                    INSERT INTO pos_payments 
+                    (order_id, payment_method, amount, payment_status, payment_date, created_at)
+                    VALUES (?, ?, ?, 'completed', NOW(), NOW())
+                ", [
+                    $posOrderId,
+                    $paymentMethodUI,
+                    $total
+                ]);
+            }
+            
+            $db->commit();
+        } catch (Exception $e) {
+            $db->rollback();
+            error_log("Error saving POS order: " . $e->getMessage());
+            // Don't fail the checkout since WC order is already created
+        }
+        
         // Clear cart only after successful order creation
         Session::remove('cart');
         
@@ -309,7 +432,7 @@ class POSController extends BaseController {
         
         $this->json([
             'success' => true,
-            'message' => 'Order created successfully',
+            'message' => 'Order completed successfully',
             'order_id' => $order['id'],
             'total' => $total,
             'receipt_url' => '/pos/receipt/' . $order['id']

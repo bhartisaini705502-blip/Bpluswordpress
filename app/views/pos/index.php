@@ -782,6 +782,10 @@
                     <i class="fas fa-check-circle"></i> Process Payment
                 </button>
 
+                <button class="btn btn-outline-primary w-100 mb-2" id="splitPaymentBtn" disabled onclick="showSplitPayment()">
+                    <i class="fas fa-money-bill-wave"></i> Split Payment
+                </button>
+
                 <div class="action-buttons">
                     <button onclick="holdOrder()">
                         <i class="fas fa-pause"></i> Hold
@@ -816,6 +820,40 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Split Payment Modal -->
+    <div class="modal fade" id="splitPaymentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-money-bill-wave"></i> Split Payment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <strong>Total Amount:</strong> <span id="splitTotalAmount">₹0.00</span><br>
+                        <strong>Remaining:</strong> <span id="splitRemainingAmount" class="text-danger">₹0.00</span>
+                    </div>
+
+                    <div id="splitPaymentsList">
+                        <!-- Payment entries will be added here -->
+                    </div>
+
+                    <button class="btn btn-success w-100 mb-3" onclick="addPaymentEntry()">
+                        <i class="fas fa-plus"></i> Add Payment Method
+                    </button>
+
+                    <div id="splitPaymentError" class="alert alert-danger" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="processSplitPayment()" id="completeSplitBtn" disabled>
+                        <i class="fas fa-check-circle"></i> Complete Payment
+                    </button>
                 </div>
             </div>
         </div>
@@ -1110,6 +1148,7 @@
 
             $('#cartBadge').text(itemCount + ' item' + (itemCount !== 1 ? 's' : ''));
             $('#checkoutBtn').prop('disabled', false);
+            $('#splitPaymentBtn').prop('disabled', false);
             updateTotals();
         }
 
@@ -1221,6 +1260,207 @@
             });
         }
 
+        // Split Payment Variables
+        let splitPayments = [];
+        let splitPaymentCounter = 0;
+        
+        // Show split payment modal
+        function showSplitPayment() {
+            if (Object.keys(cart).length === 0) {
+                alert('Cart is empty!');
+                return;
+            }
+            
+            // Calculate total
+            let subtotal = 0;
+            for (let id in cart) {
+                subtotal += cart[id].price * cart[id].quantity;
+            }
+            const discountAmount = (subtotal * selectedDiscount) / 100;
+            const afterDiscount = subtotal - discountAmount;
+            const tax = afterDiscount * TAX_RATE;
+            const total = afterDiscount + tax;
+            
+            // Reset split payments
+            splitPayments = [];
+            splitPaymentCounter = 0;
+            $('#splitPaymentsList').empty();
+            $('#splitTotalAmount').text('₹' + formatPrice(total));
+            $('#splitRemainingAmount').text('₹' + formatPrice(total));
+            $('#splitPaymentError').hide();
+            
+            // Add first payment entry
+            addPaymentEntry();
+            
+            // Show modal
+            const modalElement = document.getElementById('splitPaymentModal');
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+        }
+        
+        // Add payment entry
+        function addPaymentEntry() {
+            const entryId = splitPaymentCounter++;
+            
+            const entry = $(`
+                <div class="card mb-2" data-entry-id="${entryId}">
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small">Payment Method</label>
+                                <select class="form-select form-select-sm payment-method-select" data-entry-id="${entryId}">
+                                    <option value="cash">💵 Cash</option>
+                                    <option value="card">💳 Card</option>
+                                    <option value="upi">📱 UPI</option>
+                                    <option value="wallet">👛 Wallet</option>
+                                    <option value="check">🏦 Check</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small">Amount</label>
+                                <input type="number" 
+                                       class="form-control form-control-sm payment-amount-input" 
+                                       data-entry-id="${entryId}"
+                                       placeholder="0.00" 
+                                       step="0.01" 
+                                       min="0">
+                            </div>
+                            <div class="col-md-1 d-flex align-items-end">
+                                <button class="btn btn-sm btn-outline-danger w-100" onclick="removePaymentEntry(${entryId})">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <input type="text" 
+                                   class="form-control form-control-sm payment-ref-input" 
+                                   data-entry-id="${entryId}"
+                                   placeholder="Transaction ID / Reference (optional)">
+                        </div>
+                    </div>
+                </div>
+            `);
+            
+            $('#splitPaymentsList').append(entry);
+            
+            // Add event listeners
+            entry.find('.payment-amount-input').on('input', updateSplitTotals);
+            entry.find('.payment-method-select').on('change', updateSplitTotals);
+        }
+        
+        // Remove payment entry
+        function removePaymentEntry(entryId) {
+            $(`.card[data-entry-id="${entryId}"]`).remove();
+            updateSplitTotals();
+        }
+        
+        // Update split totals
+        function updateSplitTotals() {
+            // Calculate order total
+            let subtotal = 0;
+            for (let id in cart) {
+                subtotal += cart[id].price * cart[id].quantity;
+            }
+            const discountAmount = (subtotal * selectedDiscount) / 100;
+            const afterDiscount = subtotal - discountAmount;
+            const tax = afterDiscount * TAX_RATE;
+            const orderTotal = afterDiscount + tax;
+            
+            // Calculate sum of split payments
+            let splitTotal = 0;
+            $('.payment-amount-input').each(function() {
+                const amount = parseFloat($(this).val()) || 0;
+                splitTotal += amount;
+            });
+            
+            const remaining = orderTotal - splitTotal;
+            
+            $('#splitRemainingAmount').text('₹' + formatPrice(remaining));
+            
+            // Update button state and style
+            if (Math.abs(remaining) < 0.01) {
+                $('#completeSplitBtn').prop('disabled', false);
+                $('#splitRemainingAmount').removeClass('text-danger').addClass('text-success');
+                $('#splitPaymentError').hide();
+            } else {
+                $('#completeSplitBtn').prop('disabled', true);
+                $('#splitRemainingAmount').removeClass('text-success').addClass('text-danger');
+                
+                if (remaining < 0) {
+                    $('#splitPaymentError').text('Payment amount exceeds order total!').show();
+                } else {
+                    $('#splitPaymentError').hide();
+                }
+            }
+        }
+        
+        // Process split payment
+        function processSplitPayment() {
+            if (Object.keys(cart).length === 0) return;
+            
+            // Collect payment data
+            const payments = [];
+            $('.payment-amount-input').each(function() {
+                const entryId = $(this).data('entry-id');
+                const amount = parseFloat($(this).val()) || 0;
+                const method = $(`.payment-method-select[data-entry-id="${entryId}"]`).val();
+                const reference = $(`.payment-ref-input[data-entry-id="${entryId}"]`).val();
+                
+                if (amount > 0) {
+                    payments.push({
+                        method: method,
+                        amount: amount,
+                        reference: reference
+                    });
+                }
+            });
+            
+            if (payments.length === 0) {
+                alert('Please add at least one payment');
+                return;
+            }
+            
+            const orderData = {
+                cart: cart,
+                customer_id: selectedCustomer ? selectedCustomer.id : 0,
+                payment_method: 'split',
+                split_payments: payments,
+                discount_percent: selectedDiscount,
+                csrf_token: CSRF_TOKEN
+            };
+            
+            $.ajax({
+                url: '/pos/checkout',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(orderData),
+                success: function(response) {
+                    if (response.success) {
+                        // Close modal
+                        const modalElement = document.getElementById('splitPaymentModal');
+                        const modal = bootstrap.Modal.getInstance(modalElement);
+                        if (modal) modal.hide();
+                        
+                        alert('Order completed successfully! Order ID: ' + response.order_id);
+                        cart = {};
+                        selectedDiscount = 0;
+                        $('#discountPercent').val(0);
+                        clearSelectedCustomer();
+                        updateCartDisplay();
+                        
+                        if (confirm('Print receipt?')) {
+                            window.open('/pos/receipt/' + response.order_id, '_blank');
+                        }
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Error processing checkout. Please try again.');
+                }
+            });
+        }
+        
         // Hold order (save for later)
         function holdOrder() {
             if (Object.keys(cart).length === 0) {
