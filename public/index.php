@@ -72,5 +72,20 @@ $router->post('/api/cart/add', 'APIController@addToCart');
 $router->post('/api/cart/remove', 'APIController@removeFromCart');
 $router->get('/api/cart', 'APIController@getCart');
 
+// Admin routes
+$router->get('/admin', 'AdminController@index');
+$router->get('/admin/dashboard', 'AdminController@index');
+$router->get('/admin/users', 'AdminController@users');
+$router->post('/admin/users/save', 'AdminController@saveUser');
+$router->post('/admin/users/delete/{userId}', 'AdminController@deleteUser');
+$router->get('/admin/settings', 'AdminController@settings');
+$router->post('/admin/settings/save', 'AdminController@saveSettings');
+$router->get('/admin/reports', 'AdminController@reports');
+$router->get('/admin/products', 'AdminController@products');
+$router->get('/admin/customers', 'AdminController@customers');
+$router->get('/admin/orders', 'AdminController@orders');
+$router->get('/admin/sessions', 'AdminController@sessions');
+$router->get('/admin/stores', 'AdminController@stores');
+
 // Dispatch the request
 $router->dispatch();
