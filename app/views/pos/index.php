@@ -477,12 +477,17 @@
         /* Cart Footer */
         .cart-footer {
             border-top: 2px solid #f0f0f0;
-            padding: 20px;
+            padding: 12px 16px;
             background: #fafafa;
         }
 
         .discount-section {
-            margin-bottom: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .cart-footer .form-label {
+            margin-bottom: 4px !important;
+            font-size: 12px;
         }
 
         .discount-input-group {
@@ -492,14 +497,14 @@
 
         .discount-input-group input {
             flex: 1;
-            padding: 10px 14px;
+            padding: 8px 12px;
             border: 1.5px solid #e1e8ed;
             border-radius: 8px;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         .discount-input-group button {
-            padding: 10px 20px;
+            padding: 8px 16px;
             background: #667eea;
             color: white;
             border: none;
@@ -507,6 +512,7 @@
             cursor: pointer;
             font-weight: 600;
             transition: all 0.2s;
+            font-size: 13px;
         }
 
         .discount-input-group button:hover {
@@ -514,54 +520,54 @@
         }
 
         .payment-method-select {
-            margin-bottom: 16px;
+            margin-bottom: 10px;
         }
 
         .payment-method-select select {
             width: 100%;
-            padding: 12px;
+            padding: 8px 12px;
             border: 1.5px solid #e1e8ed;
             border-radius: 8px;
-            font-size: 14px;
+            font-size: 13px;
             cursor: pointer;
         }
 
         .cart-totals {
             background: white;
-            padding: 16px;
-            border-radius: 10px;
-            margin-bottom: 16px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
             border: 1.5px solid #e1e8ed;
         }
 
         .cart-total-row {
             display: flex;
             justify-content: space-between;
-            padding: 8px 0;
-            font-size: 14px;
+            padding: 5px 0;
+            font-size: 13px;
         }
 
         .cart-total-row.total {
             border-top: 2px solid #e1e8ed;
-            padding-top: 12px;
-            margin-top: 8px;
-            font-size: 18px;
+            padding-top: 8px;
+            margin-top: 5px;
+            font-size: 16px;
             font-weight: 700;
         }
 
         .cart-total-amount {
             color: #667eea;
-            font-size: 22px;
+            font-size: 18px;
         }
 
         .checkout-btn {
             width: 100%;
-            padding: 16px;
+            padding: 12px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            border-radius: 10px;
-            font-size: 16px;
+            border-radius: 8px;
+            font-size: 15px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.3s;
@@ -578,21 +584,28 @@
             cursor: not-allowed;
             box-shadow: none;
         }
+        
+        #splitPaymentBtn {
+            padding: 10px;
+            font-size: 13px;
+            margin-top: 8px;
+            margin-bottom: 0 !important;
+        }
 
         .action-buttons {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            margin-top: 12px;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            margin-top: 8px;
         }
 
         .action-buttons button {
-            padding: 10px;
+            padding: 8px;
             background: white;
             border: 1.5px solid #e1e8ed;
             border-radius: 8px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 12px;
             transition: all 0.2s;
             display: flex;
             align-items: center;
