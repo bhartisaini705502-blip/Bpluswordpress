@@ -369,24 +369,25 @@
             border-radius: 10px;
         }
 
-        .cart-item {
+        .cart-item-enhanced {
             background: #f8f9fa;
             border: 1.5px solid #e9ecef;
             border-radius: 10px;
-            padding: 12px;
-            margin-bottom: 10px;
+            padding: 10px;
+            margin-bottom: 12px;
             transition: all 0.2s;
         }
 
-        .cart-item:hover {
+        .cart-item-enhanced:hover {
             border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102,126,234,0.1);
         }
 
-        .cart-item-top {
+        .cart-item-header {
             display: flex;
             justify-content: space-between;
             align-items: start;
-            margin-bottom: 8px;
+            margin-bottom: 4px;
         }
 
         .cart-item-name {
@@ -399,8 +400,8 @@
         .cart-item-remove {
             color: #e74c3c;
             cursor: pointer;
-            font-size: 16px;
-            padding: 4px;
+            font-size: 14px;
+            padding: 2px;
             transition: all 0.2s;
         }
 
@@ -409,15 +410,73 @@
         }
 
         .cart-item-sku {
-            font-size: 11px;
+            font-size: 10px;
             color: #7f8c8d;
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
 
-        .cart-item-bottom {
+        .cart-item-pricing {
+            background: white;
+            padding: 6px 8px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .price-row {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            font-size: 11px;
+            padding: 2px 0;
+            color: #2c3e50;
+        }
+
+        .price-row.discount-row {
+            color: #27ae60;
+        }
+
+        .price-row.tax-row {
+            color: #e67e22;
+            border-top: 1px dashed #e1e8ed;
+            margin-top: 2px;
+            padding-top: 4px;
+        }
+
+        .cart-item-controls {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .quantity-section {
+            flex: 1;
+        }
+
+        .quantity-section label,
+        .discount-section-item label {
+            display: block;
+            font-size: 9px;
+            color: #7f8c8d;
+            margin-bottom: 2px;
+        }
+
+        .discount-section-item {
+            flex: 1;
+        }
+
+        .item-discount-input {
+            width: 100%;
+            padding: 4px 6px;
+            border: 1px solid #e1e8ed;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .cart-item-total {
+            text-align: right;
+            padding-top: 6px;
+            border-top: 2px solid #e1e8ed;
+            font-size: 13px;
+            color: #667eea;
         }
 
         .quantity-controls {
@@ -919,8 +978,23 @@
         let hasMore = true;
         let currentSearchTerm = '';
         let selectedDiscount = 0;
-        const TAX_RATE = 0.18; // 18% GST
         const CSRF_TOKEN = '<?php echo generateCsrfToken(); ?>';
+        
+        // WooCommerce Tax Rates (simplified - can be loaded from API)
+        const TAX_RATES = {
+            'standard': 0.18,  // 18% GST
+            'reduced-rate': 0.05,  // 5% GST
+            'zero-rate': 0.00,  // 0% GST
+            '': 0.18  // Default
+        };
+        
+        // Calculate tax for a product
+        function calculateProductTax(item) {
+            if (item.tax_status !== 'taxable') return 0;
+            const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
+            const basePrice = item.price - (item.item_discount || 0);
+            return basePrice * taxRate;
+        }
 
         // Initialize POS
         $(document).ready(function() {
@@ -1068,8 +1142,12 @@
                          data-id="${product.id}"
                          data-name="${escapeHtml(product.name)}"
                          data-price="${price}"
+                         data-regular-price="${product.regular_price || price}"
+                         data-sale-price="${product.sale_price || 0}"
                          data-sku="${escapeHtml(product.sku || 'N/A')}"
-                         data-stock="${stock}">
+                         data-stock="${stock}"
+                         data-tax-class="${product.tax_class || ''}"
+                         data-tax-status="${product.tax_status || 'taxable'}">
                         <div class="product-name">${escapeHtml(product.name)}</div>
                         <div class="product-sku">SKU: ${escapeHtml(product.sku || 'N/A')}</div>
                         <div class="product-stock">
@@ -1088,8 +1166,12 @@
                         id: $(this).data('id'),
                         name: $(this).data('name'),
                         price: parseFloat($(this).data('price')),
+                        regular_price: parseFloat($(this).data('regular-price') || $(this).data('price')),
+                        sale_price: parseFloat($(this).data('sale-price') || 0),
                         sku: $(this).data('sku'),
-                        stock: parseInt($(this).data('stock'))
+                        stock: parseInt($(this).data('stock')),
+                        tax_class: $(this).data('tax-class') || '',
+                        tax_status: $(this).data('tax-status') || 'taxable'
                     };
                     addToCart(productData);
                 });
@@ -1163,9 +1245,14 @@
                     id: product.id,
                     name: product.name,
                     price: product.price,
+                    regular_price: product.regular_price || product.price,
+                    sale_price: product.sale_price || 0,
                     sku: product.sku,
                     stock: product.stock,
-                    quantity: 1
+                    tax_class: product.tax_class || '',
+                    tax_status: product.tax_status || 'taxable',
+                    quantity: 1,
+                    item_discount: 0 // Additional cashier discount
                 };
             }
 
@@ -1194,22 +1281,70 @@
             for (let id in cart) {
                 const item = cart[id];
                 itemCount += item.quantity;
-                const itemTotal = item.price * item.quantity;
+                
+                const mrp = item.regular_price;
+                const salePrice = item.price;
+                const productDiscount = mrp - salePrice;
+                const itemDiscount = item.item_discount || 0;
+                const finalUnitPrice = salePrice - itemDiscount;
+                
+                const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
+                const taxPercent = (taxRate * 100).toFixed(2);
+                const taxAmount = calculateProductTax(item) * item.quantity;
+                const itemTotal = (finalUnitPrice * item.quantity) + taxAmount;
 
                 const cartItem = $(`
-                    <div class="cart-item">
-                        <div class="cart-item-top">
+                    <div class="cart-item-enhanced">
+                        <div class="cart-item-header">
                             <div class="cart-item-name">${escapeHtml(item.name)}</div>
                             <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${id})"></i>
                         </div>
-                        <div class="cart-item-sku">SKU: ${escapeHtml(item.sku)} | Stock: ${item.stock}</div>
-                        <div class="cart-item-bottom">
-                            <div class="quantity-controls">
-                                <button onclick="decreaseQuantity(${id})">−</button>
-                                <span>${item.quantity}</span>
-                                <button onclick="increaseQuantity(${id})">+</button>
+                        <div class="cart-item-sku">SKU: ${escapeHtml(item.sku)}</div>
+                        
+                        <div class="cart-item-pricing">
+                            <div class="price-row">
+                                <span>MRP:</span>
+                                <span>₹${formatPrice(mrp)}</span>
                             </div>
-                            <div class="cart-item-price">₹${formatPrice(itemTotal)}</div>
+                            ${productDiscount > 0 ? `
+                            <div class="price-row discount-row">
+                                <span>Product Discount:</span>
+                                <span>-₹${formatPrice(productDiscount)}</span>
+                            </div>
+                            <div class="price-row">
+                                <span>Sale Price:</span>
+                                <span>₹${formatPrice(salePrice)}</span>
+                            </div>
+                            ` : ''}
+                            <div class="price-row tax-row">
+                                <span>Tax (${taxPercent}%):</span>
+                                <span>₹${formatPrice(taxAmount)}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="cart-item-controls">
+                            <div class="quantity-section">
+                                <label class="small">Qty:</label>
+                                <div class="quantity-controls">
+                                    <button onclick="decreaseQuantity(${id})">−</button>
+                                    <span>${item.quantity}</span>
+                                    <button onclick="increaseQuantity(${id})">+</button>
+                                </div>
+                            </div>
+                            <div class="discount-section-item">
+                                <label class="small">Extra Disc (₹):</label>
+                                <input type="number" 
+                                       class="item-discount-input" 
+                                       value="${itemDiscount}" 
+                                       min="0" 
+                                       max="${salePrice}"
+                                       onchange="updateItemDiscount(${id}, this.value)"
+                                       placeholder="0">
+                            </div>
+                        </div>
+                        
+                        <div class="cart-item-total">
+                            <strong>Total: ₹${formatPrice(itemTotal)}</strong>
                         </div>
                     </div>
                 `);
@@ -1221,6 +1356,15 @@
             $('#checkoutBtn').prop('disabled', false);
             $('#splitPaymentBtn').prop('disabled', false);
             updateTotals();
+        }
+        
+        // Update per-item discount
+        function updateItemDiscount(id, value) {
+            const discount = parseFloat(value) || 0;
+            if (cart[id]) {
+                cart[id].item_discount = Math.max(0, Math.min(discount, cart[id].price));
+                updateCartDisplay();
+            }
         }
 
         // Increase quantity
