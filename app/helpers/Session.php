@@ -38,7 +38,7 @@ class Session {
         self::$started = true;
 
         // Regenerate session ID periodically for security
-        if ($sessionConfig['regenerate'] && !isset($_SESSION['last_regeneration'])) {
+        if (($sessionConfig['session_regenerate'] ?? true) && !isset($_SESSION['last_regeneration'])) {
             self::regenerate();
         }
 
