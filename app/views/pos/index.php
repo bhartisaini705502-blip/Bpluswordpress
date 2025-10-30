@@ -1419,19 +1419,26 @@
         // Update totals
         function updateTotals() {
             let subtotal = 0;
+            let totalTax = 0;
+            let totalItemDiscounts = 0;
             
             for (let id in cart) {
-                subtotal += cart[id].price * cart[id].quantity;
+                const item = cart[id];
+                const itemSubtotal = item.price * item.quantity;
+                const itemDiscount = (item.item_discount || 0) * item.quantity;
+                
+                subtotal += itemSubtotal;
+                totalItemDiscounts += itemDiscount;
+                totalTax += calculateProductTax(item) * item.quantity;
             }
 
-            const discountAmount = (subtotal * selectedDiscount) / 100;
-            const afterDiscount = subtotal - discountAmount;
-            const tax = afterDiscount * TAX_RATE;
-            const total = afterDiscount + tax;
+            const globalDiscountAmount = (subtotal * selectedDiscount) / 100;
+            const totalDiscounts = globalDiscountAmount + totalItemDiscounts;
+            const total = subtotal - totalDiscounts + totalTax;
 
             $('#cartSubtotal').text('₹' + formatPrice(subtotal));
-            $('#cartDiscount').text('₹' + formatPrice(discountAmount));
-            $('#cartTax').text('₹' + formatPrice(tax));
+            $('#cartDiscount').text('₹' + formatPrice(totalDiscounts));
+            $('#cartTax').text('₹' + formatPrice(totalTax));
             $('#cartTotal').text('₹' + formatPrice(total));
         }
 
