@@ -1432,7 +1432,8 @@
                 totalTax += calculateProductTax(item) * item.quantity;
             }
 
-            const globalDiscountAmount = (subtotal * selectedDiscount) / 100;
+            const netSubtotal = subtotal - totalItemDiscounts;
+            const globalDiscountAmount = (netSubtotal * selectedDiscount) / 100;
             const totalDiscounts = globalDiscountAmount + totalItemDiscounts;
             const total = subtotal - totalDiscounts + totalTax;
 
@@ -1493,15 +1494,24 @@
                 return;
             }
             
-            // Calculate total
+            // Calculate total with per-product taxes
             let subtotal = 0;
+            let totalTax = 0;
+            let totalItemDiscounts = 0;
+            
             for (let id in cart) {
-                subtotal += cart[id].price * cart[id].quantity;
+                const item = cart[id];
+                const itemSubtotal = item.price * item.quantity;
+                const itemDiscount = (item.item_discount || 0) * item.quantity;
+                
+                subtotal += itemSubtotal;
+                totalItemDiscounts += itemDiscount;
+                totalTax += calculateProductTax(item) * item.quantity;
             }
-            const discountAmount = (subtotal * selectedDiscount) / 100;
-            const afterDiscount = subtotal - discountAmount;
-            const tax = afterDiscount * TAX_RATE;
-            const total = afterDiscount + tax;
+            
+            const netSubtotal = subtotal - totalItemDiscounts;
+            const globalDiscountAmount = (netSubtotal * selectedDiscount) / 100;
+            const total = netSubtotal - globalDiscountAmount + totalTax;
             
             // Reset split payments
             splitPayments = [];

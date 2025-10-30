@@ -64,42 +64,6 @@ class APIController extends BaseController {
     }
     
     /**
-     * Get customers (AJAX with autocomplete)
-     */
-    public function customers() {
-        $this->requireAuth();
-        
-        $search = sanitize(getGet('search', ''));
-        $limit = (int) getGet('limit', 20);
-        
-        $customerModel = new Customer();
-        
-        if (!empty($search)) {
-            $customers = $customerModel->searchCustomers($search, $limit);
-        } else {
-            $customers = $customerModel->getAllCustomers($limit, 0);
-        }
-        
-        // Format for autocomplete
-        $formatted = [];
-        foreach ($customers as $customer) {
-            $formatted[] = [
-                'id' => $customer['id'],
-                'name' => ($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? ''),
-                'email' => $customer['email'] ?? '',
-                'phone' => $customer['billing']['phone'] ?? '',
-                'label' => ($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? '') . 
-                          (!empty($customer['email']) ? ' (' . $customer['email'] . ')' : '')
-            ];
-        }
-        
-        $this->json([
-            'success' => true,
-            'customers' => $formatted
-        ]);
-    }
-    
-    /**
      * Add to cart (AJAX)
      * Note: Currently unused - POS uses client-side cart management
      */
@@ -371,6 +335,192 @@ class APIController extends BaseController {
         } catch (Exception $e) {
             error_log("Error cancelling held order: " . $e->getMessage());
             $this->json(['success' => false, 'message' => 'Error cancelling held order'], 500);
+        }
+    }
+    
+    /**
+     * Get all customers with pagination and filters
+     */
+    public function customers() {
+        $this->requireAuth();
+        
+        $page = (int) getGet('page', 1);
+        $limit = (int) getGet('limit', 20);
+        $search = sanitize(getGet('search', ''));
+        $status = sanitize(getGet('status', ''));
+        $offset = ($page - 1) * $limit;
+        
+        $customerModel = new Customer();
+        
+        $customers = $customerModel->getAllCustomers($limit, $offset, $search, $status);
+        $total = $customerModel->countCustomers($search, $status);
+        $totalPages = ceil($total / $limit);
+        
+        $this->json([
+            'success' => true,
+            'data' => $customers,
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_records' => $total,
+                'per_page' => $limit
+            ]
+        ]);
+    }
+    
+    /**
+     * Get customer statistics
+     */
+    public function customerStats() {
+        $this->requireAuth();
+        
+        $customerModel = new Customer();
+        $stats = $customerModel->getStats();
+        
+        $this->json([
+            'success' => true,
+            'data' => $stats
+        ]);
+    }
+    
+    /**
+     * Get single customer
+     */
+    public function getCustomer($customerId) {
+        $this->requireAuth();
+        
+        $customerModel = new Customer();
+        $customer = $customerModel->getCustomer($customerId);
+        
+        if (!$customer) {
+            $this->json(['success' => false, 'message' => 'Customer not found'], 404);
+        }
+        
+        $this->json([
+            'success' => true,
+            'data' => $customer
+        ]);
+    }
+    
+    /**
+     * Get customer with full details including order history
+     */
+    public function getCustomerDetails($customerId) {
+        $this->requireAuth();
+        
+        $customerModel = new Customer();
+        $customer = $customerModel->getCustomer($customerId);
+        
+        if (!$customer) {
+            $this->json(['success' => false, 'message' => 'Customer not found'], 404);
+        }
+        
+        $orders = $customerModel->getCustomerOrders($customerId, 10);
+        $loyaltyTransactions = $customerModel->getLoyaltyTransactions($customerId, 10);
+        
+        $this->json([
+            'success' => true,
+            'data' => [
+                'customer' => $customer,
+                'orders' => $orders,
+                'loyalty_transactions' => $loyaltyTransactions
+            ]
+        ]);
+    }
+    
+    /**
+     * Create new customer
+     */
+    public function createCustomer() {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (empty($input['first_name']) || empty($input['last_name']) || empty($input['mobile'])) {
+            $this->json(['success' => false, 'message' => 'First name, last name, and mobile are required'], 400);
+        }
+        
+        $customerModel = new Customer();
+        
+        $existingCustomer = $customerModel->getByMobile($input['mobile']);
+        if ($existingCustomer) {
+            $this->json(['success' => false, 'message' => 'Customer with this mobile number already exists'], 400);
+        }
+        
+        try {
+            $customerId = $customerModel->createCustomer($input);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Customer created successfully',
+                'customer_id' => $customerId
+            ]);
+        } catch (Exception $e) {
+            error_log("Error creating customer: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error creating customer'], 500);
+        }
+    }
+    
+    /**
+     * Update customer
+     */
+    public function updateCustomer($customerId) {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (empty($input['first_name']) || empty($input['last_name']) || empty($input['mobile'])) {
+            $this->json(['success' => false, 'message' => 'First name, last name, and mobile are required'], 400);
+        }
+        
+        $customerModel = new Customer();
+        
+        $customer = $customerModel->getCustomer($customerId);
+        if (!$customer) {
+            $this->json(['success' => false, 'message' => 'Customer not found'], 404);
+        }
+        
+        $existingCustomer = $customerModel->getByMobile($input['mobile']);
+        if ($existingCustomer && $existingCustomer['id'] != $customerId) {
+            $this->json(['success' => false, 'message' => 'Another customer with this mobile number already exists'], 400);
+        }
+        
+        try {
+            $customerModel->updateCustomer($customerId, $input);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Customer updated successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error updating customer: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error updating customer'], 500);
+        }
+    }
+    
+    /**
+     * Delete customer
+     */
+    public function deleteCustomer($customerId) {
+        $this->requireAuth();
+        
+        $customerModel = new Customer();
+        
+        $customer = $customerModel->getCustomer($customerId);
+        if (!$customer) {
+            $this->json(['success' => false, 'message' => 'Customer not found'], 404);
+        }
+        
+        try {
+            $customerModel->deleteCustomer($customerId);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Customer deleted successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error deleting customer: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error deleting customer'], 500);
         }
     }
 }

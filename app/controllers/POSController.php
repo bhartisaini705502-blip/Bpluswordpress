@@ -262,9 +262,10 @@ class POSController extends BaseController {
             ];
         }
         
-        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($subtotal, $discountPercent) : 0;
+        $netSubtotal = $subtotal - $totalItemDiscounts;
+        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($netSubtotal, $discountPercent) : 0;
         $totalDiscounts = $globalDiscount + $totalItemDiscounts;
-        $total = $subtotal - $totalDiscounts + $totalTax;
+        $total = $netSubtotal - $globalDiscount + $totalTax;
         
         // Validate split payments if applicable
         if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
@@ -482,5 +483,51 @@ class POSController extends BaseController {
             'items' => $orderItems,
             'config' => $this->config
         ]);
+    }
+    
+    public function emailReceipt() {
+        $this->requireAuth();
+        header('Content-Type: application/json');
+        
+        $postData = json_decode(file_get_contents('php://input'), true);
+        
+        $orderId = (int) ($postData['order_id'] ?? 0);
+        $email = filter_var($postData['email'] ?? '', FILTER_VALIDATE_EMAIL);
+        
+        if (!$email) {
+            $this->json(['success' => false, 'message' => 'Invalid email address'], 400);
+        }
+        
+        $orderModel = new Order();
+        $order = $orderModel->getOrder($orderId);
+        
+        if (!$order) {
+            $this->json(['success' => false, 'message' => 'Order not found'], 404);
+        }
+        
+        $orderItems = $orderModel->getOrderItems($orderId);
+        
+        $config = $this->config;
+        $items = $orderItems;
+        
+        ob_start();
+        include __DIR__ . '/../views/pos/receipt.php';
+        $receiptHtml = ob_get_clean();
+        
+        $subject = 'Receipt - ' . ($order['order_number'] ?? $order['order_id']);
+        $headers = [
+            'MIME-Version: 1.0',
+            'Content-type: text/html; charset=utf-8',
+            'From: ' . ($this->config['pos']['receipt']['email'] ?? $this->config['app']['email'] ?? 'noreply@bplus-pos.com'),
+            'Reply-To: ' . ($this->config['pos']['receipt']['email'] ?? $this->config['app']['email'] ?? 'noreply@bplus-pos.com')
+        ];
+        
+        $success = mail($email, $subject, $receiptHtml, implode("\r\n", $headers));
+        
+        if ($success) {
+            $this->json(['success' => true, 'message' => 'Receipt sent successfully']);
+        } else {
+            $this->json(['success' => false, 'message' => 'Failed to send email'], 500);
+        }
     }
 }
