@@ -479,6 +479,18 @@
             border-top: 2px solid #f0f0f0;
             padding: 12px 16px;
             background: #fafafa;
+            max-height: 200px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        
+        .cart-footer::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .cart-footer::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
         }
 
         .discount-section {
@@ -617,6 +629,29 @@
             background: #f8f9fa;
             border-color: #667eea;
             color: #667eea;
+        }
+
+        /* Customer option styling in dropdown */
+        .customer-option {
+            padding: 8px 0;
+        }
+        
+        .customer-option-name {
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: #2c3e50;
+        }
+        
+        .customer-option-detail {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-left: 20px;
+            margin-top: 2px;
+        }
+        
+        .customer-option-detail i {
+            width: 14px;
+            margin-right: 4px;
         }
 
         /* Select2 Customization */
@@ -921,11 +956,34 @@
                         };
                     },
                     cache: true
-                }
+                },
+                templateResult: formatCustomer,
+                templateSelection: formatCustomerSelection
             }).on('select2:select', function (e) {
                 selectedCustomer = e.params.data.customer;
                 updateSelectedCustomerDisplay();
             });
+        }
+
+        // Format customer in dropdown (rich display)
+        function formatCustomer(customer) {
+            if (customer.loading) return customer.text;
+            if (!customer.customer) return customer.text;
+            
+            const c = customer.customer;
+            const $container = $(
+                '<div class="customer-option">' +
+                    '<div class="customer-option-name"><i class="fas fa-user text-primary"></i> <strong>' + c.name + '</strong></div>' +
+                    (c.email ? '<div class="customer-option-detail"><i class="fas fa-envelope text-muted"></i> ' + c.email + '</div>' : '') +
+                    (c.phone ? '<div class="customer-option-detail"><i class="fas fa-phone text-muted"></i> ' + c.phone + '</div>' : '') +
+                '</div>'
+            );
+            return $container;
+        }
+
+        // Format customer when selected (compact display)
+        function formatCustomerSelection(customer) {
+            return customer.text || customer.customer?.name || customer.id;
         }
 
         // Update selected customer display
