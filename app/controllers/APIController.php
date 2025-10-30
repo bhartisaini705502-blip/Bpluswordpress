@@ -11,46 +11,80 @@ require_once ROOT_PATH . '/app/models/Customer.php';
 class APIController extends BaseController {
     
     /**
-     * Get products (AJAX)
+     * Get products (AJAX with pagination and barcode support)
      */
     public function products() {
         $this->requireAuth();
         
         $search = sanitize(getGet('search', ''));
+        $page = (int) getGet('page', 1);
+        $limit = (int) getGet('limit', 20);
+        $offset = ($page - 1) * $limit;
         
         $productModel = new Product();
         
+        // Check if search is a barcode/SKU (numeric or specific format)
         if (!empty($search)) {
-            $products = $productModel->searchProducts($search, 20);
+            // First try exact SKU match
+            $product = $productModel->getProductBySku($search);
+            if ($product) {
+                $this->json([
+                    'success' => true,
+                    'products' => [$product],
+                    'is_barcode' => true,
+                    'total' => 1
+                ]);
+                return;
+            }
+            
+            // Otherwise search by name/SKU
+            $products = $productModel->searchProducts($search, $limit);
         } else {
-            $products = $productModel->getAllProducts(20, 0);
+            $products = $productModel->getAllProducts($limit, $offset);
         }
         
         $this->json([
             'success' => true,
-            'products' => $products
+            'products' => $products,
+            'is_barcode' => false,
+            'page' => $page,
+            'limit' => $limit
         ]);
     }
     
     /**
-     * Get customers (AJAX)
+     * Get customers (AJAX with autocomplete)
      */
     public function customers() {
         $this->requireAuth();
         
         $search = sanitize(getGet('search', ''));
+        $limit = (int) getGet('limit', 20);
         
         $customerModel = new Customer();
         
         if (!empty($search)) {
-            $customers = $customerModel->searchCustomers($search, 20);
+            $customers = $customerModel->searchCustomers($search, $limit);
         } else {
-            $customers = $customerModel->getAllCustomers(20, 0);
+            $customers = $customerModel->getAllCustomers($limit, 0);
+        }
+        
+        // Format for autocomplete
+        $formatted = [];
+        foreach ($customers as $customer) {
+            $formatted[] = [
+                'id' => $customer['id'],
+                'name' => ($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? ''),
+                'email' => $customer['email'] ?? '',
+                'phone' => $customer['billing']['phone'] ?? '',
+                'label' => ($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? '') . 
+                          (!empty($customer['email']) ? ' (' . $customer['email'] . ')' : '')
+            ];
         }
         
         $this->json([
             'success' => true,
-            'customers' => $customers
+            'customers' => $formatted
         ]);
     }
     

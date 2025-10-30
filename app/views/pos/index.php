@@ -1,847 +1,1233 @@
-<style>
-/* Modern POS Styling */
-.pos-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    padding: 15px 20px;
-    margin: -20px -20px 20px -20px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B-Plus POS - Point of Sale</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-.pos-company-info h4 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-}
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f7fa;
+            overflow: hidden;
+        }
 
-.pos-company-info small {
-    opacity: 0.9;
-    font-size: 12px;
-}
+        /* Professional POS Header */
+        .pos-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.15);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 60px;
+        }
 
-.pos-header-buttons {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
+        .pos-header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+        }
 
-.pos-header-buttons .btn {
-    padding: 6px 15px;
-    border-radius: 6px;
-    font-size: 13px;
-    border: none;
-    background: rgba(255,255,255,0.2);
-    color: white;
-    transition: all 0.3s;
-}
+        .pos-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
 
-.pos-header-buttons .btn:hover {
-    background: rgba(255,255,255,0.3);
-    transform: translateY(-1px);
-}
+        .pos-brand i {
+            font-size: 28px;
+        }
 
-.pos-user-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 5px 15px;
-    background: rgba(255,255,255,0.15);
-    border-radius: 20px;
-}
+        .pos-brand-text h1 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1;
+        }
 
-.pos-search-bar {
-    background: white;
-    padding: 15px 20px;
-    border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    margin-bottom: 20px;
-}
+        .pos-brand-text small {
+            font-size: 11px;
+            opacity: 0.9;
+        }
 
-.category-filters {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 10px;
-    margin-top: 15px;
-}
+        .pos-user-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
 
-.category-filters::-webkit-scrollbar {
-    height: 6px;
-}
+        .pos-user-info {
+            background: rgba(255,255,255,0.15);
+            padding: 6px 16px;
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-.category-filters::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 3px;
-}
+        .pos-logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
 
-.category-btn {
-    padding: 8px 20px;
-    border: 1px solid #ddd;
-    background: white;
-    border-radius: 20px;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: all 0.3s;
-    font-size: 13px;
-}
+        .pos-logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
 
-.category-btn:hover, .category-btn.active {
-    background: #4A90E2;
-    color: white;
-    border-color: #4A90E2;
-}
+        /* Main Container */
+        .pos-container {
+            display: flex;
+            height: calc(100vh - 60px);
+            margin-top: 60px;
+            overflow: hidden;
+        }
 
-.product-item {
-    background: white;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 12px;
-    border: 1px solid #e8e8e8;
-    cursor: pointer;
-    transition: all 0.2s;
-    position: relative;
-}
+        /* Left Side - Products */
+        .products-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow: hidden;
+        }
 
-.product-item:hover {
-    border-color: #4A90E2;
-    box-shadow: 0 3px 12px rgba(74,144,226,0.15);
-    transform: translateY(-2px);
-}
+        /* Search & Filter Bar */
+        .search-filter-bar {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            margin-bottom: 16px;
+        }
 
-.product-item.on-sale::before {
-    content: 'SALE';
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: #FF6B6B;
-    color: white;
-    padding: 2px 8px;
-    border-radius: 3px;
-    font-size: 10px;
-    font-weight: 600;
-}
+        .search-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
 
-.product-name {
-    font-weight: 600;
-    font-size: 14px;
-    margin-bottom: 5px;
-    color: #2c3e50;
-}
+        .barcode-search {
+            position: relative;
+        }
 
-.product-meta {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 8px;
-    font-size: 11px;
-    color: #7f8c8d;
-}
+        .barcode-search input {
+            padding-left: 40px;
+            height: 48px;
+            font-size: 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+        }
 
-.product-price {
-    font-size: 18px;
-    font-weight: 700;
-    color: #27ae60;
-}
+        .barcode-search input:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
 
-.product-price-old {
-    text-decoration: line-through;
-    color: #95a5a6;
-    font-size: 14px;
-    margin-left: 8px;
-}
+        .barcode-search .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 18px;
+        }
 
-.product-stock-indicator {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-    margin-right: 5px;
-}
+        .customer-search {
+            position: relative;
+        }
 
-.stock-good { background: #27ae60; }
-.stock-low { background: #f39c12; }
-.stock-out { background: #e74c3c; }
+        .category-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
 
-.cart-section {
-    background: white;
-    border-radius: 10px;
-    padding: 20px;
-    box-shadow: 0 2px 15px rgba(0,0,0,0.08);
-    height: calc(100vh - 200px);
-    display: flex;
-    flex-direction: column;
-}
+        .category-pill {
+            padding: 8px 18px;
+            border: 1.5px solid #e1e8ed;
+            background: white;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            font-weight: 500;
+        }
 
-.cart-header {
-    padding-bottom: 15px;
-    border-bottom: 2px solid #f0f0f0;
-    margin-bottom: 15px;
-}
+        .category-pill:hover, .category-pill.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
 
-.cart-items-container {
-    flex: 1;
-    overflow-y: auto;
-    margin-bottom: 20px;
-}
+        /* Products Grid */
+        .products-grid-container {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 8px;
+        }
 
-.cart-item {
-    background: #f8f9fa;
-    padding: 12px;
-    border-radius: 8px;
-    margin-bottom: 10px;
-    border: 1px solid #e9ecef;
-}
+        .products-grid-container::-webkit-scrollbar {
+            width: 8px;
+        }
 
-.cart-item-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    margin-bottom: 8px;
-}
+        .products-grid-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
 
-.cart-item-name {
-    font-weight: 600;
-    font-size: 13px;
-    color: #2c3e50;
-}
+        .products-grid-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
 
-.cart-item-remove {
-    color: #e74c3c;
-    cursor: pointer;
-    font-size: 16px;
-}
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            padding-bottom: 20px;
+        }
 
-.cart-item-details {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 8px;
-}
+        .product-card {
+            background: white;
+            border: 1.5px solid #e8e8e8;
+            border-radius: 10px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
 
-.cart-quantity-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: white;
-    padding: 4px 8px;
-    border-radius: 20px;
-    border: 1px solid #ddd;
-}
+        .product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102,126,234,0.15);
+            border-color: #667eea;
+        }
 
-.cart-quantity-controls button {
-    width: 24px;
-    height: 24px;
-    border: none;
-    background: #4A90E2;
-    color: white;
-    border-radius: 50%;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-}
+        .product-card.on-sale::after {
+            content: 'SALE';
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: #ff4757;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
 
-.cart-quantity-controls span {
-    min-width: 30px;
-    text-align: center;
-    font-weight: 600;
-}
+        .product-name {
+            font-weight: 600;
+            font-size: 14px;
+            color: #2c3e50;
+            margin-bottom: 6px;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
 
-.cart-item-price {
-    font-weight: 700;
-    color: #27ae60;
-    font-size: 14px;
-}
+        .product-sku {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+        }
 
-.cart-totals {
-    background: #f8f9fa;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 15px;
-}
+        .product-stock {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
 
-.cart-totals-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 0;
-    font-size: 14px;
-}
+        .stock-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
 
-.cart-totals-row.total {
-    border-top: 2px solid #dee2e6;
-    padding-top: 12px;
-    margin-top: 8px;
-    font-size: 20px;
-    font-weight: 700;
-}
+        .stock-good { background: #2ecc71; }
+        .stock-low { background: #f39c12; }
+        .stock-out { background: #e74c3c; }
 
-.cart-total-amount {
-    color: #4A90E2;
-    font-size: 24px;
-}
+        .product-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: #27ae60;
+        }
 
-.btn-process-payment {
-    background: #4A90E2;
-    color: white;
-    border: none;
-    padding: 15px;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: 600;
-    width: 100%;
-    margin-bottom: 10px;
-    cursor: pointer;
-    transition: all 0.3s;
-}
+        .product-price-old {
+            text-decoration: line-through;
+            color: #95a5a6;
+            font-size: 14px;
+            margin-left: 6px;
+        }
 
-.btn-process-payment:hover:not(:disabled) {
-    background: #357ABD;
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(74,144,226,0.3);
-}
+        .loading-spinner {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
 
-.btn-process-payment:disabled {
-    background: #ccc;
-    cursor: not-allowed;
-}
+        /* Right Sidebar - Cart */
+        .cart-sidebar {
+            width: 420px;
+            background: white;
+            border-left: 1px solid #e1e8ed;
+            display: flex;
+            flex-direction: column;
+            box-shadow: -2px 0 15px rgba(0,0,0,0.05);
+        }
 
-.cart-action-buttons {
-    display: flex;
-    gap: 10px;
-}
+        .cart-header {
+            padding: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
 
-.cart-action-buttons button {
-    flex: 1;
-    padding: 10px;
-    border-radius: 6px;
-    border: 1px solid #ddd;
-    background: white;
-    cursor: pointer;
-    font-size: 14px;
-    transition: all 0.2s;
-}
+        .cart-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
 
-.cart-action-buttons button:hover {
-    background: #f8f9fa;
-    border-color: #4A90E2;
-    color: #4A90E2;
-}
+        .cart-badge {
+            background: rgba(255,255,255,0.3);
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
 
-.product-list-container {
-    max-height: calc(100vh - 350px);
-    overflow-y: auto;
-    padding-right: 10px;
-}
+        /* Customer Info Section */
+        .customer-info-box {
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e1e8ed;
+        }
 
-.product-list-container::-webkit-scrollbar {
-    width: 8px;
-}
+        .customer-info-box .selected-customer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1.5px solid #e1e8ed;
+        }
 
-.product-list-container::-webkit-scrollbar-thumb {
-    background: #ddd;
-    border-radius: 4px;
-}
+        .customer-info-box .customer-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
 
-.coupon-input-group {
-    display: flex;
-    gap: 10px;
-    margin-top: 10px;
-}
+        .customer-info-box .customer-email {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
 
-.coupon-input-group input {
-    flex: 1;
-}
-</style>
+        /* Cart Items */
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+        }
 
-<!-- POS Header -->
-<div class="pos-header">
-    <div class="row align-items-center">
-        <div class="col-md-4">
-            <div class="pos-company-info">
-                <h4><?php echo $config['app']['name'] ?? 'B-Plus POS'; ?></h4>
-                <small>Point of Sale System</small>
+        .cart-items::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .cart-items::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+
+        .cart-item {
+            background: #f8f9fa;
+            border: 1.5px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .cart-item:hover {
+            border-color: #667eea;
+        }
+
+        .cart-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .cart-item-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: #2c3e50;
+            flex: 1;
+        }
+
+        .cart-item-remove {
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            transition: all 0.2s;
+        }
+
+        .cart-item-remove:hover {
+            transform: scale(1.2);
+        }
+
+        .cart-item-sku {
+            font-size: 11px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+
+        .cart-item-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 4px;
+            border-radius: 25px;
+            border: 1.5px solid #e1e8ed;
+        }
+
+        .quantity-controls button {
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.2s;
+        }
+
+        .quantity-controls button:hover {
+            background: #5568d3;
+        }
+
+        .quantity-controls span {
+            min-width: 35px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .cart-item-price {
+            font-weight: 700;
+            color: #27ae60;
+            font-size: 15px;
+        }
+
+        .cart-empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #95a5a6;
+        }
+
+        .cart-empty i {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        /* Cart Footer */
+        .cart-footer {
+            border-top: 2px solid #f0f0f0;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .discount-section {
+            margin-bottom: 16px;
+        }
+
+        .discount-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .discount-input-group input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1.5px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .discount-input-group button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .discount-input-group button:hover {
+            background: #5568d3;
+        }
+
+        .payment-method-select {
+            margin-bottom: 16px;
+        }
+
+        .payment-method-select select {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .cart-totals {
+            background: white;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            border: 1.5px solid #e1e8ed;
+        }
+
+        .cart-total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+
+        .cart-total-row.total {
+            border-top: 2px solid #e1e8ed;
+            padding-top: 12px;
+            margin-top: 8px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .cart-total-amount {
+            color: #667eea;
+            font-size: 22px;
+        }
+
+        .checkout-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+        }
+
+        .checkout-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102,126,234,0.4);
+        }
+
+        .checkout-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .action-buttons button {
+            padding: 10px;
+            background: white;
+            border: 1.5px solid #e1e8ed;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .action-buttons button:hover {
+            background: #f8f9fa;
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        /* Select2 Customization */
+        .select2-container--bootstrap-5 .select2-selection {
+            height: 48px !important;
+            padding: 8px 14px !important;
+            border: 2px solid #e1e8ed !important;
+            border-radius: 8px !important;
+        }
+
+        .select2-container--bootstrap-5 .select2-selection__rendered {
+            line-height: 30px !important;
+        }
+
+        .add-customer-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .add-customer-btn:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <!-- POS Header -->
+    <div class="pos-header">
+        <div class="pos-header-content">
+            <div class="pos-brand">
+                <i class="fas fa-cash-register"></i>
+                <div class="pos-brand-text">
+                    <h1>B-Plus POS</h1>
+                    <small>Point of Sale System</small>
+                </div>
             </div>
-        </div>
-        <div class="col-md-5">
-            <div class="pos-header-buttons">
-                <button class="btn" onclick="location.href='/dashboard'">
-                    <i class="fas fa-chart-line"></i> Dashboard
-                </button>
-                <button class="btn" onclick="location.href='/dashboard'">
-                    <i class="fas fa-receipt"></i> Orders
-                </button>
-                <button class="btn" onclick="alert('WooCommerce integration active')">
-                    <i class="fab fa-wordpress"></i> WooCommerce
-                </button>
-            </div>
-        </div>
-        <div class="col-md-3 text-end">
-            <div class="d-flex justify-content-end align-items-center gap-3">
+            <div class="pos-user-section">
                 <div class="pos-user-info">
                     <i class="fas fa-user-circle"></i>
-                    <span><?php echo Session::get('username', 'User'); ?></span>
+                    <span><?php echo htmlspecialchars(Session::get('username', 'Cashier')); ?></span>
                 </div>
-                <a href="/logout" class="btn btn-sm" style="background: rgba(255,255,255,0.2);">
+                <a href="/logout" class="pos-logout-btn">
                     <i class="fas fa-sign-out-alt"></i> Logout
                 </a>
             </div>
         </div>
     </div>
-</div>
 
-<!-- Search Bar and Filters -->
-<div class="pos-search-bar">
-    <div class="row align-items-center">
-        <div class="col-md-4">
-            <input type="text" id="productSearch" class="form-control form-control-lg" placeholder="🔍 Search or scan barcode...">
-        </div>
-        <div class="col-md-2">
-            <button class="btn btn-primary btn-lg w-100" onclick="searchProducts()">
-                <i class="fas fa-search"></i> Search
-            </button>
-        </div>
-        <div class="col-md-3">
-            <select id="customerSelect" class="form-select form-select-lg">
-                <option value="0">Select Customer</option>
-                <?php if (!empty($customers)): ?>
-                    <?php foreach ($customers as $customer): ?>
-                        <option value="<?php echo $customer['id']; ?>">
-                            <?php echo htmlspecialchars($customer['first_name'] . ' ' . $customer['last_name']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <input type="text" id="couponCode" class="form-control form-control-lg" placeholder="Coupon code">
-        </div>
-        <div class="col-md-1">
-            <button class="btn btn-success btn-lg w-100" onclick="applyCoupon()">Apply</button>
-        </div>
-    </div>
-    
-    <!-- Category Filters -->
-    <div class="category-filters">
-        <button class="category-btn active" data-category="all">All Products</button>
-        <!-- Note: Category filtering can be added when needed by querying WooCommerce categories -->
-    </div>
-</div>
-
-<!-- Main POS Layout -->
-<div class="row">
-    <!-- Products Section (Left) -->
-    <div class="col-md-8">
-        <div class="product-list-container" id="productList">
-            <?php if (!empty($products)): ?>
-                <?php foreach ($products as $product): 
-                    $stock = $product['stock_quantity'] ?? 0;
-                    $stockClass = $stock > 10 ? 'stock-good' : ($stock > 0 ? 'stock-low' : 'stock-out');
-                    $onSale = !empty($product['sale_price']) && $product['sale_price'] < $product['price'];
-                ?>
-                <div class="product-item <?php echo $onSale ? 'on-sale' : ''; ?>" 
-                     data-id="<?php echo $product['id']; ?>"
-                     data-name="<?php echo htmlspecialchars($product['name']); ?>"
-                     data-price="<?php echo $product['price']; ?>"
-                     data-sku="<?php echo htmlspecialchars($product['sku'] ?? 'N/A'); ?>"
-                     data-stock="<?php echo $stock; ?>">
-                    <div class="product-name"><?php echo htmlspecialchars($product['name']); ?></div>
-                    <div class="product-meta">
-                        <span><strong>SKU:</strong> <?php echo htmlspecialchars($product['sku'] ?? 'N/A'); ?></span>
-                        <span>
-                            <span class="product-stock-indicator <?php echo $stockClass; ?>"></span>
-                            <strong>Stock:</strong> <?php echo $stock; ?>
-                        </span>
+    <!-- Main Container -->
+    <div class="pos-container">
+        <!-- Products Section -->
+        <div class="products-section">
+            <!-- Search & Filter Bar -->
+            <div class="search-filter-bar">
+                <div class="search-row">
+                    <div class="barcode-search">
+                        <i class="fas fa-barcode search-icon"></i>
+                        <input type="text" 
+                               id="barcodeSearch" 
+                               class="form-control" 
+                               placeholder="Scan barcode or search product name, SKU..."
+                               autocomplete="off">
                     </div>
-                    <div class="product-price">
-                        <?php echo formatCurrency($product['price']); ?>
-                        <?php if ($onSale): ?>
-                            <span class="product-price-old"><?php echo formatCurrency($product['regular_price']); ?></span>
-                        <?php endif; ?>
+                    <button class="add-customer-btn" onclick="showAddCustomerModal()">
+                        <i class="fas fa-user-plus"></i> New Customer
+                    </button>
+                    <div class="customer-search">
+                        <select id="customerSelect" class="form-select" style="width: 100%;">
+                            <option value="">Select or search customer...</option>
+                        </select>
                     </div>
                 </div>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <p class="text-muted text-center">No products found</p>
-            <?php endif; ?>
+                <div class="category-pills">
+                    <button class="category-pill active" data-category="all">
+                        <i class="fas fa-th"></i> All Products
+                    </button>
+                    <button class="category-pill" data-category="featured">
+                        <i class="fas fa-star"></i> Featured
+                    </button>
+                    <button class="category-pill" data-category="sale">
+                        <i class="fas fa-tag"></i> On Sale
+                    </button>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            <div class="products-grid-container" id="productsContainer">
+                <div class="products-grid" id="productsGrid">
+                    <!-- Products will be loaded here -->
+                </div>
+                <div class="loading-spinner" id="loadingSpinner" style="display: none;">
+                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+                    <p>Loading products...</p>
+                </div>
+            </div>
         </div>
-    </div>
-    
-    <!-- Cart Section (Right) -->
-    <div class="col-md-4">
-        <div class="cart-section">
+
+        <!-- Cart Sidebar -->
+        <div class="cart-sidebar">
             <div class="cart-header">
-                <h5 class="mb-0"><i class="fas fa-shopping-cart"></i> Cart (<span id="cartCount">0</span> items)</h5>
+                <h2>
+                    <span><i class="fas fa-shopping-cart"></i> Cart</span>
+                    <span class="cart-badge" id="cartBadge">0 items</span>
+                </h2>
             </div>
-            
-            <div class="cart-items-container" id="cartItems">
-                <p class="text-muted text-center">Cart is empty</p>
-            </div>
-            
-            <!-- Payment Method & Discount -->
-            <div class="mb-3">
-                <label class="form-label small">Payment Method</label>
-                <select id="paymentMethod" class="form-select">
-                    <option value="cash">💵 Cash</option>
-                    <option value="card">💳 Card</option>
-                    <option value="upi">📱 UPI</option>
-                </select>
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label small">Discount (%)</label>
-                <input type="number" id="discount" class="form-control" value="0" min="0" max="100" placeholder="Enter discount %">
-            </div>
-            
-            <!-- Totals -->
-            <div class="cart-totals">
-                <div class="cart-totals-row">
-                    <span>Subtotal:</span>
-                    <span id="subtotal">₹0.00</span>
-                </div>
-                <div class="cart-totals-row">
-                    <span>Tax (18%):</span>
-                    <span id="tax">₹0.00</span>
-                </div>
-                <div class="cart-totals-row total">
-                    <span>Total:</span>
-                    <span class="cart-total-amount" id="total">₹0.00</span>
+
+            <!-- Customer Info -->
+            <div class="customer-info-box" id="selectedCustomerBox" style="display: none;">
+                <div class="selected-customer">
+                    <div>
+                        <div class="customer-name" id="selectedCustomerName">--</div>
+                        <div class="customer-email" id="selectedCustomerEmail">--</div>
+                    </div>
+                    <button class="cart-item-remove" onclick="clearSelectedCustomer()">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
             </div>
-            
-            <!-- Checkout Buttons -->
-            <button id="checkoutBtn" class="btn-process-payment" disabled>
-                <i class="fas fa-credit-card"></i> Process Payment
-            </button>
-            
-            <div class="cart-action-buttons">
-                <button onclick="holdOrder()">
-                    <i class="fas fa-pause"></i> Hold
+
+            <div class="cart-items" id="cartItems">
+                <div class="cart-empty">
+                    <i class="fas fa-shopping-cart"></i>
+                    <p>Cart is empty<br><small>Add products to start</small></p>
+                </div>
+            </div>
+
+            <div class="cart-footer">
+                <div class="discount-section">
+                    <label class="form-label small mb-2"><i class="fas fa-percent"></i> Discount (%)</label>
+                    <div class="discount-input-group">
+                        <input type="number" 
+                               id="discountPercent" 
+                               placeholder="0" 
+                               min="0" 
+                               max="100" 
+                               value="0">
+                        <button onclick="applyDiscount()">Apply</button>
+                    </div>
+                </div>
+
+                <div class="payment-method-select">
+                    <label class="form-label small mb-2"><i class="fas fa-credit-card"></i> Payment Method</label>
+                    <select id="paymentMethod">
+                        <option value="cash">💵 Cash</option>
+                        <option value="card">💳 Card</option>
+                        <option value="upi">📱 UPI</option>
+                    </select>
+                </div>
+
+                <div class="cart-totals">
+                    <div class="cart-total-row">
+                        <span>Subtotal:</span>
+                        <span id="cartSubtotal">₹0.00</span>
+                    </div>
+                    <div class="cart-total-row">
+                        <span>Discount:</span>
+                        <span id="cartDiscount">₹0.00</span>
+                    </div>
+                    <div class="cart-total-row">
+                        <span>Tax (18%):</span>
+                        <span id="cartTax">₹0.00</span>
+                    </div>
+                    <div class="cart-total-row total">
+                        <span>Total:</span>
+                        <span class="cart-total-amount" id="cartTotal">₹0.00</span>
+                    </div>
+                </div>
+
+                <button class="checkout-btn" id="checkoutBtn" disabled onclick="processCheckout()">
+                    <i class="fas fa-check-circle"></i> Process Payment
                 </button>
-                <button onclick="printReceipt()">
-                    <i class="fas fa-print"></i> Print
-                </button>
-                <button onclick="clearCart()">
-                    <i class="fas fa-trash"></i> Clear
-                </button>
+
+                <div class="action-buttons">
+                    <button onclick="holdOrder()">
+                        <i class="fas fa-pause"></i> Hold
+                    </button>
+                    <button onclick="printReceipt()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                    <button onclick="clearCart()">
+                        <i class="fas fa-trash"></i> Clear
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<script>
-let cart = {};
-const csrfToken = '<?php echo generateCsrfToken(); ?>';
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        // Global variables
+        let cart = {};
+        let selectedCustomer = null;
+        let currentPage = 1;
+        let isLoading = false;
+        let hasMore = true;
+        let currentSearchTerm = '';
+        let selectedDiscount = 0;
+        const TAX_RATE = 0.18; // 18% GST
+        const CSRF_TOKEN = '<?php echo generateCsrfToken(); ?>';
 
-// Cache initial products for search clear functionality (safely escaped)
-const initialProducts = <?php echo json_encode($products ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+        // Initialize POS
+        $(document).ready(function() {
+            initializeCustomerSelect();
+            loadProducts();
+            setupBarcodeSearch();
+            setupInfiniteScroll();
+            setupCategoryFilters();
+        });
 
-// Add to cart when clicking product
-$(document).on('click', '.product-item', function() {
-    const productId = $(this).data('id');
-    const productName = $(this).data('name');
-    const productPrice = parseFloat($(this).data('price'));
-    const productSku = $(this).data('sku');
-    const productStock = $(this).data('stock');
-    
-    if (productStock <= 0) {
-        alert('Product is out of stock!');
-        return;
-    }
-    
-    if (cart[productId]) {
-        if (cart[productId].quantity >= productStock) {
-            alert('Cannot add more than available stock!');
-            return;
+        // Initialize Select2 for customer search
+        function initializeCustomerSelect() {
+            $('#customerSelect').select2({
+                theme: 'bootstrap-5',
+                placeholder: 'Select or search customer...',
+                allowClear: true,
+                ajax: {
+                    url: '/api/customers',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return {
+                            search: params.term || ''
+                        };
+                    },
+                    processResults: function (data) {
+                        return {
+                            results: data.customers.map(c => ({
+                                id: c.id,
+                                text: c.label,
+                                customer: c
+                            }))
+                        };
+                    },
+                    cache: true
+                }
+            }).on('select2:select', function (e) {
+                selectedCustomer = e.params.data.customer;
+                updateSelectedCustomerDisplay();
+            });
         }
-        cart[productId].quantity++;
-    } else {
-        cart[productId] = {
-            id: productId,
-            name: productName,
-            price: productPrice,
-            sku: productSku,
-            stock: productStock,
-            quantity: 1
-        };
-    }
-    
-    updateCart();
-    
-    // Visual feedback
-    $(this).css('transform', 'scale(0.95)');
-    setTimeout(() => $(this).css('transform', ''), 200);
-});
 
-// Update cart display
-function updateCart() {
-    let cartHtml = '';
-    let subtotal = 0;
-    let itemCount = 0;
-    
-    if (Object.keys(cart).length === 0) {
-        cartHtml = '<p class="text-muted text-center">Cart is empty</p>';
-        $('#checkoutBtn').prop('disabled', true);
-    } else {
-        for (let id in cart) {
-            const item = cart[id];
-            const itemTotal = item.price * item.quantity;
-            subtotal += itemTotal;
-            itemCount += item.quantity;
+        // Update selected customer display
+        function updateSelectedCustomerDisplay() {
+            if (selectedCustomer) {
+                $('#selectedCustomerName').text(selectedCustomer.name);
+                $('#selectedCustomerEmail').text(selectedCustomer.email || selectedCustomer.phone || 'No contact');
+                $('#selectedCustomerBox').slideDown();
+            } else {
+                $('#selectedCustomerBox').slideUp();
+            }
+        }
+
+        // Clear selected customer
+        function clearSelectedCustomer() {
+            selectedCustomer = null;
+            $('#customerSelect').val(null).trigger('change');
+            $('#selectedCustomerBox').slideUp();
+        }
+
+        // Load products with pagination
+        function loadProducts(reset = false) {
+            if (isLoading || (!hasMore && !reset)) return;
+
+            if (reset) {
+                currentPage = 1;
+                hasMore = true;
+                $('#productsGrid').empty();
+            }
+
+            isLoading = true;
+            $('#loadingSpinner').show();
+
+            $.ajax({
+                url: '/api/products',
+                method: 'GET',
+                data: {
+                    search: currentSearchTerm,
+                    page: currentPage,
+                    limit: 20
+                },
+                success: function(response) {
+                    if (response.success) {
+                        displayProducts(response.products, reset);
+                        
+                        if (response.is_barcode && response.products.length > 0) {
+                            // Auto-add to cart if barcode found
+                            addToCart(response.products[0]);
+                            $('#barcodeSearch').val('').focus();
+                        }
+                        
+                        if (response.products.length < 20) {
+                            hasMore = false;
+                        }
+                        
+                        currentPage++;
+                    }
+                },
+                complete: function() {
+                    isLoading = false;
+                    $('#loadingSpinner').hide();
+                }
+            });
+        }
+
+        // Display products
+        function displayProducts(products, reset) {
+            const grid = $('#productsGrid');
             
-            // Escape HTML to prevent XSS
-            const safeName = escapeHtml(item.name);
-            const safeSku = escapeHtml(item.sku);
-            
-            cartHtml += `
-                <div class="cart-item">
-                    <div class="cart-item-header">
-                        <div class="cart-item-name">${safeName}</div>
-                        <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${parseInt(id)})"></i>
-                    </div>
-                    <div class="text-muted small mb-2">SKU: ${safeSku} | Stock: ${parseInt(item.stock)}</div>
-                    <div class="cart-item-details">
-                        <div class="cart-quantity-controls">
-                            <button onclick="decreaseQuantity(${parseInt(id)})">−</button>
-                            <span>${parseInt(item.quantity)}</span>
-                            <button onclick="increaseQuantity(${parseInt(id)})">+</button>
+            if (reset) {
+                grid.empty();
+            }
+
+            products.forEach(product => {
+                const stock = parseInt(product.stock_quantity) || 0;
+                const stockClass = stock > 10 ? 'stock-good' : (stock > 0 ? 'stock-low' : 'stock-out');
+                const onSale = product.sale_price && parseFloat(product.sale_price) < parseFloat(product.price);
+                const price = onSale ? product.sale_price : product.price;
+
+                const card = $(`
+                    <div class="product-card ${onSale ? 'on-sale' : ''}" 
+                         data-id="${product.id}"
+                         data-name="${escapeHtml(product.name)}"
+                         data-price="${price}"
+                         data-sku="${escapeHtml(product.sku || 'N/A')}"
+                         data-stock="${stock}">
+                        <div class="product-name">${escapeHtml(product.name)}</div>
+                        <div class="product-sku">SKU: ${escapeHtml(product.sku || 'N/A')}</div>
+                        <div class="product-stock">
+                            <span class="stock-indicator ${stockClass}"></span>
+                            <span>Stock: ${stock}</span>
                         </div>
-                        <div class="cart-item-price">₹${formatPrice(itemTotal)}</div>
+                        <div class="product-price">
+                            ₹${formatPrice(price)}
+                            ${onSale ? `<span class="product-price-old">₹${formatPrice(product.regular_price)}</span>` : ''}
+                        </div>
                     </div>
-                    <div class="text-muted small mt-1">${parseInt(item.quantity)} × ₹${formatPrice(item.price)}</div>
-                </div>
-            `;
+                `);
+
+                card.on('click', function() {
+                    const productData = {
+                        id: $(this).data('id'),
+                        name: $(this).data('name'),
+                        price: parseFloat($(this).data('price')),
+                        sku: $(this).data('sku'),
+                        stock: parseInt($(this).data('stock'))
+                    };
+                    addToCart(productData);
+                });
+
+                grid.append(card);
+            });
         }
-        $('#checkoutBtn').prop('disabled', false);
-    }
-    
-    $('#cartItems').html(cartHtml);
-    $('#cartCount').text(itemCount);
-    
-    // Calculate totals
-    const discount = parseFloat($('#discount').val()) || 0;
-    const discountAmount = subtotal * (discount / 100);
-    const taxableAmount = subtotal - discountAmount;
-    const tax = taxableAmount * 0.18;
-    const total = taxableAmount + tax;
-    
-    $('#subtotal').text('₹' + formatPrice(subtotal));
-    $('#tax').text('₹' + formatPrice(tax));
-    $('#total').text('₹' + formatPrice(total));
-}
 
-function increaseQuantity(productId) {
-    const item = cart[productId];
-    if (item.quantity >= item.stock) {
-        alert('Cannot exceed available stock!');
-        return;
-    }
-    cart[productId].quantity++;
-    updateCart();
-}
+        // Barcode search setup
+        function setupBarcodeSearch() {
+            let searchTimeout;
+            $('#barcodeSearch').on('input', function() {
+                clearTimeout(searchTimeout);
+                const term = $(this).val().trim();
+                
+                searchTimeout = setTimeout(() => {
+                    currentSearchTerm = term;
+                    loadProducts(true);
+                }, 300);
+            });
 
-function decreaseQuantity(productId) {
-    if (cart[productId].quantity > 1) {
-        cart[productId].quantity--;
-    } else {
-        removeFromCart(productId);
-    }
-    updateCart();
-}
+            // Enter key for instant search
+            $('#barcodeSearch').on('keypress', function(e) {
+                if (e.which === 13) {
+                    clearTimeout(searchTimeout);
+                    currentSearchTerm = $(this).val().trim();
+                    loadProducts(true);
+                }
+            });
+        }
 
-function removeFromCart(productId) {
-    delete cart[productId];
-    updateCart();
-}
+        // Infinite scroll setup
+        function setupInfiniteScroll() {
+            const container = $('#productsContainer');
+            container.on('scroll', function() {
+                if ($(this).scrollTop() + $(this).innerHeight() >= $(this)[0].scrollHeight - 100) {
+                    loadProducts();
+                }
+            });
+        }
 
-function clearCart() {
-    if (confirm('Clear all items from cart?')) {
-        cart = {};
-        updateCart();
-    }
-}
+        // Category filters
+        function setupCategoryFilters() {
+            $('.category-pill').on('click', function() {
+                $('.category-pill').removeClass('active');
+                $(this).addClass('active');
+                
+                const category = $(this).data('category');
+                // Implement category filtering as needed
+            });
+        }
 
-function holdOrder() {
-    if (Object.keys(cart).length === 0) {
-        alert('Cart is empty!');
-        return;
-    }
-    // Save cart to localStorage
-    localStorage.setItem('heldOrder', JSON.stringify(cart));
-    alert('Order held successfully!');
-    cart = {};
-    updateCart();
-}
+        // Add to cart
+        function addToCart(product) {
+            if (product.stock <= 0) {
+                alert('Product out of stock!');
+                return;
+            }
 
-function printReceipt() {
-    alert('Print functionality - opens receipt in new window');
-}
-
-// Checkout
-$('#checkoutBtn').click(function() {
-    if (Object.keys(cart).length === 0) {
-        alert('Cart is empty!');
-        return;
-    }
-    
-    const customerId = $('#customerSelect').val();
-    const paymentMethod = $('#paymentMethod').val();
-    const discount = $('#discount').val();
-    
-    $(this).prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Processing...');
-    
-    $.ajax({
-        url: '/pos/checkout',
-        method: 'POST',
-        data: {
-            csrf_token: csrfToken,
-            customer_id: customerId,
-            payment_method: paymentMethod,
-            discount: discount,
-            cart_data: JSON.stringify(cart)
-        },
-        success: function(response) {
-            $('#checkoutBtn').prop('disabled', false).html('<i class="fas fa-credit-card"></i> Process Payment');
+            const id = product.id;
             
-            if (response.success) {
-                alert('✅ Order created successfully!\n\nOrder ID: #' + response.order_id + '\n\nOpening receipt...');
-                cart = {};
-                updateCart();
-                if (response.receipt_url) {
-                    window.open(response.receipt_url, '_blank');
+            if (cart[id]) {
+                if (cart[id].quantity < product.stock) {
+                    cart[id].quantity++;
+                } else {
+                    alert('Cannot add more. Maximum stock reached!');
+                    return;
                 }
             } else {
-                alert('❌ Error: ' + (response.message || 'Failed to create order'));
+                cart[id] = {
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    sku: product.sku,
+                    stock: product.stock,
+                    quantity: 1
+                };
             }
-        },
-        error: function(xhr) {
-            $('#checkoutBtn').prop('disabled', false).html('<i class="fas fa-credit-card"></i> Process Payment');
-            alert('❌ Failed to process payment. Please try again.');
-            console.error('Checkout error:', xhr);
+
+            updateCartDisplay();
         }
-    });
-});
 
-// Product search
-let searchTimeout;
-$('#productSearch').on('keyup', function() {
-    clearTimeout(searchTimeout);
-    const query = $(this).val();
-    
-    searchTimeout = setTimeout(function() {
-        searchProducts();
-    }, 500);
-});
+        // Update cart display
+        function updateCartDisplay() {
+            const cartContainer = $('#cartItems');
+            cartContainer.empty();
 
-function searchProducts() {
-    const query = $('#productSearch').val();
-    
-    if (query.length < 2) {
-        // Restore initially loaded products (preserves cart!)
-        displayProducts(initialProducts);
-        return;
-    }
-    
-    // Search for products via API
-    $.ajax({
-        url: '/api/products?search=' + encodeURIComponent(query),
-        method: 'GET',
-        success: function(response) {
-            if (response.success && response.products) {
-                displayProducts(response.products);
+            if (Object.keys(cart).length === 0) {
+                cartContainer.html(`
+                    <div class="cart-empty">
+                        <i class="fas fa-shopping-cart"></i>
+                        <p>Cart is empty<br><small>Add products to start</small></p>
+                    </div>
+                `);
+                $('#checkoutBtn').prop('disabled', true);
+                updateTotals();
+                return;
+            }
+
+            let itemCount = 0;
+            
+            for (let id in cart) {
+                const item = cart[id];
+                itemCount += item.quantity;
+                const itemTotal = item.price * item.quantity;
+
+                const cartItem = $(`
+                    <div class="cart-item">
+                        <div class="cart-item-top">
+                            <div class="cart-item-name">${escapeHtml(item.name)}</div>
+                            <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${id})"></i>
+                        </div>
+                        <div class="cart-item-sku">SKU: ${escapeHtml(item.sku)} | Stock: ${item.stock}</div>
+                        <div class="cart-item-bottom">
+                            <div class="quantity-controls">
+                                <button onclick="decreaseQuantity(${id})">−</button>
+                                <span>${item.quantity}</span>
+                                <button onclick="increaseQuantity(${id})">+</button>
+                            </div>
+                            <div class="cart-item-price">₹${formatPrice(itemTotal)}</div>
+                        </div>
+                    </div>
+                `);
+
+                cartContainer.append(cartItem);
+            }
+
+            $('#cartBadge').text(itemCount + ' item' + (itemCount !== 1 ? 's' : ''));
+            $('#checkoutBtn').prop('disabled', false);
+            updateTotals();
+        }
+
+        // Increase quantity
+        function increaseQuantity(id) {
+            if (cart[id].quantity < cart[id].stock) {
+                cart[id].quantity++;
+                updateCartDisplay();
             } else {
-                // Fallback to initial products if search fails
-                displayProducts(initialProducts);
+                alert('Cannot add more. Maximum stock reached!');
             }
-        },
-        error: function() {
-            // Fallback to initial products on error
-            displayProducts(initialProducts);
         }
-    });
-}
 
-// HTML escape function to prevent XSS
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function displayProducts(products) {
-    let html = '';
-    products.forEach(function(product) {
-        const stock = product.stock_quantity || 0;
-        const stockClass = stock > 10 ? 'stock-good' : (stock > 0 ? 'stock-low' : 'stock-out');
-        const onSale = product.sale_price && product.sale_price < product.price;
-        
-        // Escape all text fields to prevent XSS
-        const safeName = escapeHtml(product.name || '');
-        const safeSku = escapeHtml(product.sku || 'N/A');
-        
-        html += `
-            <div class="product-item ${onSale ? 'on-sale' : ''}" 
-                 data-id="${parseInt(product.id)}"
-                 data-name="${safeName}"
-                 data-price="${parseFloat(product.price)}"
-                 data-sku="${safeSku}"
-                 data-stock="${parseInt(stock)}">
-                <div class="product-name">${safeName}</div>
-                <div class="product-meta">
-                    <span><strong>SKU:</strong> ${safeSku}</span>
-                    <span>
-                        <span class="product-stock-indicator ${stockClass}"></span>
-                        <strong>Stock:</strong> ${parseInt(stock)}
-                    </span>
-                </div>
-                <div class="product-price">
-                    ₹${formatPrice(product.price)}
-                    ${onSale ? `<span class="product-price-old">₹${formatPrice(product.regular_price)}</span>` : ''}
-                </div>
-            </div>
-        `;
-    });
-    $('#productList').html(html);
-}
-
-function formatPrice(amount) {
-    return parseFloat(amount).toFixed(2);
-}
-
-function applyCoupon() {
-    const code = $('#couponCode').val();
-    if (!code) {
-        alert('Please enter a coupon code');
-        return;
-    }
-    alert('Coupon functionality - will validate code: ' + code);
-}
-
-// Category filter (placeholder for future implementation)
-$('.category-btn').click(function() {
-    $('.category-btn').removeClass('active');
-    $(this).addClass('active');
-    const category = $(this).data('category');
-    
-    if (category === 'all') {
-        // Restore all initially loaded products
-        displayProducts(initialProducts);
-        $('#productSearch').val(''); // Clear search box
-    }
-    // Future: Add category filtering when categories are properly queried
-});
-
-// Update totals when discount changes
-$('#discount').on('input', updateCart);
-
-// Load held order if exists
-$(document).ready(function() {
-    const heldOrder = localStorage.getItem('heldOrder');
-    if (heldOrder) {
-        if (confirm('Restore previously held order?')) {
-            cart = JSON.parse(heldOrder);
-            localStorage.removeItem('heldOrder');
-            updateCart();
+        // Decrease quantity
+        function decreaseQuantity(id) {
+            if (cart[id].quantity > 1) {
+                cart[id].quantity--;
+                updateCartDisplay();
+            } else {
+                removeFromCart(id);
+            }
         }
-    }
-});
-</script>
+
+        // Remove from cart
+        function removeFromCart(id) {
+            delete cart[id];
+            updateCartDisplay();
+        }
+
+        // Clear cart
+        function clearCart() {
+            if (Object.keys(cart).length === 0) return;
+            
+            if (confirm('Clear all items from cart?')) {
+                cart = {};
+                selectedDiscount = 0;
+                $('#discountPercent').val(0);
+                updateCartDisplay();
+            }
+        }
+
+        // Apply discount
+        function applyDiscount() {
+            const discount = parseFloat($('#discountPercent').val()) || 0;
+            if (discount < 0 || discount > 100) {
+                alert('Discount must be between 0 and 100%');
+                return;
+            }
+            selectedDiscount = discount;
+            updateTotals();
+        }
+
+        // Update totals
+        function updateTotals() {
+            let subtotal = 0;
+            
+            for (let id in cart) {
+                subtotal += cart[id].price * cart[id].quantity;
+            }
+
+            const discountAmount = (subtotal * selectedDiscount) / 100;
+            const afterDiscount = subtotal - discountAmount;
+            const tax = afterDiscount * TAX_RATE;
+            const total = afterDiscount + tax;
+
+            $('#cartSubtotal').text('₹' + formatPrice(subtotal));
+            $('#cartDiscount').text('₹' + formatPrice(discountAmount));
+            $('#cartTax').text('₹' + formatPrice(tax));
+            $('#cartTotal').text('₹' + formatPrice(total));
+        }
+
+        // Process checkout
+        function processCheckout() {
+            if (Object.keys(cart).length === 0) return;
+
+            const paymentMethod = $('#paymentMethod').val();
+            const orderData = {
+                cart: cart,
+                customer_id: selectedCustomer ? selectedCustomer.id : 0,
+                payment_method: paymentMethod,
+                discount_percent: selectedDiscount,
+                csrf_token: CSRF_TOKEN
+            };
+
+            $.ajax({
+                url: '/pos/checkout',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(orderData),
+                success: function(response) {
+                    if (response.success) {
+                        alert('Order completed successfully! Order ID: ' + response.order_id);
+                        cart = {};
+                        selectedDiscount = 0;
+                        $('#discountPercent').val(0);
+                        clearSelectedCustomer();
+                        updateCartDisplay();
+                        
+                        if (confirm('Print receipt?')) {
+                            window.open('/pos/receipt/' + response.order_id, '_blank');
+                        }
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Error processing checkout. Please try again.');
+                }
+            });
+        }
+
+        // Hold order (save for later)
+        function holdOrder() {
+            if (Object.keys(cart).length === 0) return;
+            
+            const orderName = prompt('Enter order name/reference:');
+            if (!orderName) return;
+
+            // Implement hold order functionality
+            alert('Order hold feature coming soon!');
+        }
+
+        // Print receipt
+        function printReceipt() {
+            alert('Print receipt feature coming soon!');
+        }
+
+        // Show add customer modal
+        function showAddCustomerModal() {
+            alert('Add customer feature coming soon!');
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatPrice(price) {
+            return parseFloat(price).toFixed(2);
+        }
+    </script>
+</body>
+</html>
