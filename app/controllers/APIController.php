@@ -180,4 +180,186 @@ class APIController extends BaseController {
             'cart' => $cart
         ]);
     }
+    
+    /**
+     * Hold order (save for later)
+     */
+    public function holdOrder() {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+        }
+        
+        $referenceName = sanitize($input['reference_name'] ?? '');
+        $cartData = $input['cart'] ?? [];
+        $customerId = (int) ($input['customer_id'] ?? 0);
+        $discountPercent = (float) ($input['discount_percent'] ?? 0);
+        $notes = sanitize($input['notes'] ?? '');
+        
+        if (empty($referenceName)) {
+            $this->json(['success' => false, 'message' => 'Reference name is required'], 400);
+        }
+        
+        if (empty($cartData)) {
+            $this->json(['success' => false, 'message' => 'Cart is empty'], 400);
+        }
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                INSERT INTO pos_held_orders 
+                (reference_name, user_id, customer_id, cart_data, discount_percent, notes, held_at, expires_at, status)
+                VALUES (?, ?, ?, ?, ?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 7 DAY), 'active')
+            ", [
+                $referenceName,
+                Session::get('user_id'),
+                $customerId,
+                json_encode($cartData),
+                $discountPercent,
+                $notes
+            ]);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Order held successfully',
+                'order_id' => $db->lastInsertId()
+            ]);
+        } catch (Exception $e) {
+            error_log("Error holding order: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error holding order'], 500);
+        }
+    }
+    
+    /**
+     * Get held orders list
+     */
+    public function getHeldOrders() {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        try {
+            $stmt = $db->query("
+                SELECT 
+                    h.*,
+                    u.display_name as cashier_name,
+                    c.display_name as customer_name
+                FROM pos_held_orders h
+                LEFT JOIN {$prefix}users u ON h.user_id = u.ID
+                LEFT JOIN {$prefix}users c ON h.customer_id = c.ID
+                WHERE h.status = 'active'
+                AND (h.expires_at IS NULL OR h.expires_at > NOW())
+                ORDER BY h.held_at DESC
+            ");
+            
+            $orders = $stmt->fetchAll();
+            
+            // Decode cart_data for each order
+            foreach ($orders as &$order) {
+                $order['cart_data'] = json_decode($order['cart_data'], true);
+            }
+            
+            $this->json([
+                'success' => true,
+                'orders' => $orders
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching held orders: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching held orders'], 500);
+        }
+    }
+    
+    /**
+     * Resume held order
+     */
+    public function resumeHeldOrder($orderId) {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+        }
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        try {
+            // Get held order
+            $stmt = $db->query("
+                SELECT 
+                    h.*,
+                    c.display_name as customer_name,
+                    c.user_email as customer_email
+                FROM pos_held_orders h
+                LEFT JOIN {$prefix}users c ON h.customer_id = c.ID
+                WHERE h.id = ? AND h.status = 'active'
+            ", [$orderId]);
+            
+            $order = $stmt->fetch();
+            
+            if (!$order) {
+                $this->json(['success' => false, 'message' => 'Held order not found'], 404);
+            }
+            
+            // Update status to resumed
+            $db->query("
+                UPDATE pos_held_orders 
+                SET status = 'resumed', updated_at = NOW()
+                WHERE id = ?
+            ", [$orderId]);
+            
+            // Return cart data
+            $cartData = json_decode($order['cart_data'], true);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Order resumed successfully',
+                'cart' => $cartData,
+                'customer_id' => $order['customer_id'],
+                'customer_name' => $order['customer_name'],
+                'customer_email' => $order['customer_email'],
+                'discount_percent' => $order['discount_percent']
+            ]);
+        } catch (Exception $e) {
+            error_log("Error resuming order: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error resuming order'], 500);
+        }
+    }
+    
+    /**
+     * Cancel held order
+     */
+    public function cancelHeldOrder($orderId) {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+        }
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                UPDATE pos_held_orders 
+                SET status = 'cancelled', updated_at = NOW()
+                WHERE id = ? AND status = 'active'
+            ", [$orderId]);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Held order cancelled successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error cancelling held order: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error cancelling held order'], 500);
+        }
+    }
 }

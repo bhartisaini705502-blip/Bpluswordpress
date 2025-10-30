@@ -71,6 +71,10 @@ $router->get('/api/customers', 'APIController@customers');
 $router->post('/api/cart/add', 'APIController@addToCart');
 $router->post('/api/cart/remove', 'APIController@removeFromCart');
 $router->get('/api/cart', 'APIController@getCart');
+$router->post('/api/orders/hold', 'APIController@holdOrder');
+$router->get('/api/orders/held', 'APIController@getHeldOrders');
+$router->post('/api/orders/resume/{orderId}', 'APIController@resumeHeldOrder');
+$router->post('/api/orders/cancel/{orderId}', 'APIController@cancelHeldOrder');
 
 // Admin routes
 $router->get('/admin', 'AdminController@index');

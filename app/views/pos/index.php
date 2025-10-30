@@ -786,12 +786,36 @@
                     <button onclick="holdOrder()">
                         <i class="fas fa-pause"></i> Hold
                     </button>
+                    <button onclick="showHeldOrders()">
+                        <i class="fas fa-list"></i> Held Orders
+                    </button>
                     <button onclick="printReceipt()">
                         <i class="fas fa-print"></i> Print
                     </button>
                     <button onclick="clearCart()">
                         <i class="fas fa-trash"></i> Clear
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Held Orders Modal -->
+    <div class="modal fade" id="heldOrdersModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-list"></i> Held Orders</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="heldOrdersList">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1199,13 +1223,221 @@
 
         // Hold order (save for later)
         function holdOrder() {
-            if (Object.keys(cart).length === 0) return;
+            if (Object.keys(cart).length === 0) {
+                alert('Cart is empty!');
+                return;
+            }
             
-            const orderName = prompt('Enter order name/reference:');
-            if (!orderName) return;
+            const orderName = prompt('Enter order name/reference (e.g., customer name or table number):');
+            if (!orderName || orderName.trim() === '') return;
 
-            // Implement hold order functionality
-            alert('Order hold feature coming soon!');
+            const orderData = {
+                reference_name: orderName.trim(),
+                cart: cart,
+                customer_id: selectedCustomer ? selectedCustomer.id : 0,
+                discount_percent: selectedDiscount,
+                notes: '',
+                csrf_token: CSRF_TOKEN
+            };
+
+            $.ajax({
+                url: '/api/orders/hold',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(orderData),
+                success: function(response) {
+                    if (response.success) {
+                        alert('Order held successfully! Reference: ' + orderName);
+                        cart = {};
+                        selectedDiscount = 0;
+                        $('#discountPercent').val(0);
+                        clearSelectedCustomer();
+                        updateCartDisplay();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Error holding order. Please try again.');
+                }
+            });
+        }
+        
+        // Show held orders modal
+        function showHeldOrders() {
+            const modalElement = document.getElementById('heldOrdersModal');
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+            loadHeldOrders();
+        }
+        
+        // Load held orders list
+        function loadHeldOrders() {
+            $('#heldOrdersList').html(`
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            `);
+            
+            $.ajax({
+                url: '/api/orders/held',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        displayHeldOrders(response.orders);
+                    } else {
+                        $('#heldOrdersList').html('<p class="text-center text-muted py-4">Error loading held orders</p>');
+                    }
+                },
+                error: function() {
+                    $('#heldOrdersList').html('<p class="text-center text-muted py-4">Error loading held orders</p>');
+                }
+            });
+        }
+        
+        // Display held orders
+        function displayHeldOrders(orders) {
+            if (orders.length === 0) {
+                $('#heldOrdersList').html(`
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-inbox fa-3x mb-3" style="opacity: 0.3;"></i>
+                        <p>No held orders</p>
+                    </div>
+                `);
+                return;
+            }
+            
+            let html = '<div class="list-group">';
+            
+            orders.forEach(order => {
+                const itemCount = Object.keys(order.cart_data).length;
+                let totalAmount = 0;
+                
+                for (let id in order.cart_data) {
+                    const item = order.cart_data[id];
+                    totalAmount += item.price * item.quantity;
+                }
+                
+                const discountAmount = (totalAmount * order.discount_percent) / 100;
+                const afterDiscount = totalAmount - discountAmount;
+                const tax = afterDiscount * TAX_RATE;
+                const total = afterDiscount + tax;
+                
+                const heldDate = new Date(order.held_at);
+                const timeAgo = getTimeAgo(heldDate);
+                
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1"><strong>${escapeHtml(order.reference_name)}</strong></h6>
+                                <p class="mb-1 text-muted small">
+                                    <i class="fas fa-user"></i> ${escapeHtml(order.cashier_name || 'Unknown')}
+                                    ${order.customer_name ? ' | <i class="fas fa-shopping-bag"></i> ' + escapeHtml(order.customer_name) : ''}
+                                </p>
+                                <p class="mb-1">
+                                    <span class="badge bg-info">${itemCount} items</span>
+                                    <span class="badge bg-success">₹${formatPrice(total)}</span>
+                                    ${order.discount_percent > 0 ? '<span class="badge bg-warning text-dark">' + order.discount_percent + '% OFF</span>' : ''}
+                                </p>
+                                <small class="text-muted"><i class="fas fa-clock"></i> ${timeAgo}</small>
+                            </div>
+                            <div class="btn-group-vertical">
+                                <button class="btn btn-sm btn-primary" onclick="resumeOrder(${order.id})">
+                                    <i class="fas fa-play"></i> Resume
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="cancelHeldOrder(${order.id})">
+                                    <i class="fas fa-times"></i> Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            $('#heldOrdersList').html(html);
+        }
+        
+        // Resume held order
+        function resumeOrder(orderId) {
+            if (Object.keys(cart).length > 0) {
+                if (!confirm('Current cart will be replaced with the held order. Continue?')) {
+                    return;
+                }
+            }
+            
+            $.ajax({
+                url: '/api/orders/resume/' + orderId,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ csrf_token: CSRF_TOKEN }),
+                success: function(response) {
+                    if (response.success) {
+                        cart = response.cart;
+                        selectedDiscount = parseFloat(response.discount_percent) || 0;
+                        $('#discountPercent').val(selectedDiscount);
+                        
+                        if (response.customer_id && response.customer_name) {
+                            selectedCustomer = {
+                                id: response.customer_id,
+                                name: response.customer_name,
+                                email: response.customer_email || ''
+                            };
+                            updateSelectedCustomerDisplay();
+                        }
+                        
+                        updateCartDisplay();
+                        const modalElement = document.getElementById('heldOrdersModal');
+                        const modal = bootstrap.Modal.getInstance(modalElement);
+                        if (modal) modal.hide();
+                        alert('Order resumed successfully!');
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Error resuming order. Please try again.');
+                }
+            });
+        }
+        
+        // Cancel held order
+        function cancelHeldOrder(orderId) {
+            if (!confirm('Are you sure you want to cancel this held order?')) {
+                return;
+            }
+            
+            $.ajax({
+                url: '/api/orders/cancel/' + orderId,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ csrf_token: CSRF_TOKEN }),
+                success: function(response) {
+                    if (response.success) {
+                        alert('Held order cancelled successfully');
+                        loadHeldOrders();
+                    } else {
+                        alert('Error: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('Error cancelling order. Please try again.');
+                }
+            });
+        }
+        
+        // Get time ago
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000);
+            
+            if (diff < 60) return diff + ' seconds ago';
+            if (diff < 3600) return Math.floor(diff / 60) + ' minutes ago';
+            if (diff < 86400) return Math.floor(diff / 3600) + ' hours ago';
+            return Math.floor(diff / 86400) + ' days ago';
         }
 
         // Print receipt
