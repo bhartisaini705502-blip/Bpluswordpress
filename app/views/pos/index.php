@@ -423,17 +423,7 @@
     <!-- Category Filters -->
     <div class="category-filters">
         <button class="category-btn active" data-category="all">All Products</button>
-        <?php
-        // Get unique categories from products (simplified - in production, query categories separately)
-        if (!empty($products)) {
-            $categories = array_slice($products, 0, 10); // Show first 10 as category examples
-            foreach ($categories as $cat): ?>
-                <button class="category-btn" data-category="<?php echo $cat['id']; ?>">
-                    <?php echo htmlspecialchars(substr($cat['name'], 0, 30)); ?>
-                </button>
-            <?php endforeach;
-        }
-        ?>
+        <!-- Note: Category filtering can be added when needed by querying WooCommerce categories -->
     </div>
 </div>
 
@@ -542,6 +532,9 @@
 let cart = {};
 const csrfToken = '<?php echo generateCsrfToken(); ?>';
 
+// Cache initial products for search clear functionality (safely escaped)
+const initialProducts = <?php echo json_encode($products ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+
 // Add to cart when clicking product
 $(document).on('click', '.product-item', function() {
     const productId = $(this).data('id');
@@ -595,22 +588,26 @@ function updateCart() {
             subtotal += itemTotal;
             itemCount += item.quantity;
             
+            // Escape HTML to prevent XSS
+            const safeName = escapeHtml(item.name);
+            const safeSku = escapeHtml(item.sku);
+            
             cartHtml += `
                 <div class="cart-item">
                     <div class="cart-item-header">
-                        <div class="cart-item-name">${item.name}</div>
-                        <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${id})"></i>
+                        <div class="cart-item-name">${safeName}</div>
+                        <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${parseInt(id)})"></i>
                     </div>
-                    <div class="text-muted small mb-2">SKU: ${item.sku} | Stock: ${item.stock}</div>
+                    <div class="text-muted small mb-2">SKU: ${safeSku} | Stock: ${parseInt(item.stock)}</div>
                     <div class="cart-item-details">
                         <div class="cart-quantity-controls">
-                            <button onclick="decreaseQuantity(${id})">−</button>
-                            <span>${item.quantity}</span>
-                            <button onclick="increaseQuantity(${id})">+</button>
+                            <button onclick="decreaseQuantity(${parseInt(id)})">−</button>
+                            <span>${parseInt(item.quantity)}</span>
+                            <button onclick="increaseQuantity(${parseInt(id)})">+</button>
                         </div>
                         <div class="cart-item-price">₹${formatPrice(itemTotal)}</div>
                     </div>
-                    <div class="text-muted small mt-1">${item.quantity} × ₹${formatPrice(item.price)}</div>
+                    <div class="text-muted small mt-1">${parseInt(item.quantity)} × ₹${formatPrice(item.price)}</div>
                 </div>
             `;
         }
@@ -730,11 +727,6 @@ $('#productSearch').on('keyup', function() {
     clearTimeout(searchTimeout);
     const query = $(this).val();
     
-    if (query.length < 2) {
-        loadAllProducts();
-        return;
-    }
-    
     searchTimeout = setTimeout(function() {
         searchProducts();
     }, 500);
@@ -742,24 +734,37 @@ $('#productSearch').on('keyup', function() {
 
 function searchProducts() {
     const query = $('#productSearch').val();
-    if (!query) {
-        loadAllProducts();
+    
+    if (query.length < 2) {
+        // Restore initially loaded products (preserves cart!)
+        displayProducts(initialProducts);
         return;
     }
     
+    // Search for products via API
     $.ajax({
         url: '/api/products?search=' + encodeURIComponent(query),
         method: 'GET',
         success: function(response) {
-            if (response.success) {
+            if (response.success && response.products) {
                 displayProducts(response.products);
+            } else {
+                // Fallback to initial products if search fails
+                displayProducts(initialProducts);
             }
+        },
+        error: function() {
+            // Fallback to initial products on error
+            displayProducts(initialProducts);
         }
     });
 }
 
-function loadAllProducts() {
-    location.reload(); // Simple reload for now
+// HTML escape function to prevent XSS
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
 }
 
 function displayProducts(products) {
@@ -769,19 +774,23 @@ function displayProducts(products) {
         const stockClass = stock > 10 ? 'stock-good' : (stock > 0 ? 'stock-low' : 'stock-out');
         const onSale = product.sale_price && product.sale_price < product.price;
         
+        // Escape all text fields to prevent XSS
+        const safeName = escapeHtml(product.name || '');
+        const safeSku = escapeHtml(product.sku || 'N/A');
+        
         html += `
             <div class="product-item ${onSale ? 'on-sale' : ''}" 
-                 data-id="${product.id}"
-                 data-name="${product.name}"
-                 data-price="${product.price}"
-                 data-sku="${product.sku || 'N/A'}"
-                 data-stock="${stock}">
-                <div class="product-name">${product.name}</div>
+                 data-id="${parseInt(product.id)}"
+                 data-name="${safeName}"
+                 data-price="${parseFloat(product.price)}"
+                 data-sku="${safeSku}"
+                 data-stock="${parseInt(stock)}">
+                <div class="product-name">${safeName}</div>
                 <div class="product-meta">
-                    <span><strong>SKU:</strong> ${product.sku || 'N/A'}</span>
+                    <span><strong>SKU:</strong> ${safeSku}</span>
                     <span>
                         <span class="product-stock-indicator ${stockClass}"></span>
-                        <strong>Stock:</strong> ${stock}
+                        <strong>Stock:</strong> ${parseInt(stock)}
                     </span>
                 </div>
                 <div class="product-price">
@@ -807,12 +816,18 @@ function applyCoupon() {
     alert('Coupon functionality - will validate code: ' + code);
 }
 
-// Category filter
+// Category filter (placeholder for future implementation)
 $('.category-btn').click(function() {
     $('.category-btn').removeClass('active');
     $(this).addClass('active');
     const category = $(this).data('category');
-    // Filter logic here
+    
+    if (category === 'all') {
+        // Restore all initially loaded products
+        displayProducts(initialProducts);
+        $('#productSearch').val(''); // Clear search box
+    }
+    // Future: Add category filtering when categories are properly queried
 });
 
 // Update totals when discount changes
