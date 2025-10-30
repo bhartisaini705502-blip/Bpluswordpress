@@ -523,4 +523,95 @@ class APIController extends BaseController {
             $this->json(['success' => false, 'message' => 'Error deleting customer'], 500);
         }
     }
+    
+    /**
+     * Get all returns with pagination
+     */
+    public function returns() {
+        $this->requireAuth();
+        
+        $page = (int) getGet('page', 1);
+        $limit = (int) getGet('limit', 20);
+        $search = sanitize(getGet('search', ''));
+        $status = sanitize(getGet('status', ''));
+        $offset = ($page - 1) * $limit;
+        
+        $returnModel = new ReturnOrder();
+        
+        $returns = $returnModel->getAllReturns($limit, $offset, $search, $status);
+        $total = $returnModel->countReturns($search, $status);
+        $totalPages = ceil($total / $limit);
+        
+        $this->json([
+            'success' => true,
+            'data' => $returns,
+            'pagination' => [
+                'current_page' => $page,
+                'total_pages' => $totalPages,
+                'total_records' => $total,
+                'per_page' => $limit
+            ]
+        ]);
+    }
+    
+    /**
+     * Get return statistics
+     */
+    public function returnStats() {
+        $this->requireAuth();
+        
+        $returnModel = new ReturnOrder();
+        $stats = $returnModel->getStats();
+        
+        $this->json([
+            'success' => true,
+            'data' => $stats
+        ]);
+    }
+    
+    /**
+     * Get single return with items
+     */
+    public function getReturn($returnId) {
+        $this->requireAuth();
+        
+        $returnModel = new ReturnOrder();
+        $return = $returnModel->getReturn($returnId);
+        
+        if (!$return) {
+            $this->json(['success' => false, 'message' => 'Return not found'], 404);
+        }
+        
+        $this->json([
+            'success' => true,
+            'data' => $return
+        ]);
+    }
+    
+    /**
+     * Update return status
+     */
+    public function updateReturnStatus($returnId) {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (empty($input['status'])) {
+            $this->json(['success' => false, 'message' => 'Status is required'], 400);
+        }
+        
+        $returnModel = new ReturnOrder();
+        
+        try {
+            $returnModel->updateStatus($returnId, $input['status'], $input['notes'] ?? null);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Return status updated successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error updating return status: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error updating return status'], 500);
+        }
+    }
 }
