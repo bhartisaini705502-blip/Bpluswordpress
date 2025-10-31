@@ -353,12 +353,39 @@ class APIController extends BaseController {
         $customerModel = new Customer();
         
         $customers = $customerModel->getAllCustomers($limit, $offset, $search, $status);
+        
+        // Format customers for POS Select2 compatibility
+        $formattedCustomers = [];
+        foreach ($customers as $customer) {
+            $phone = $customer['mobile'] ?? '';
+            $email = $customer['email'] ?? '';
+            $name = $customer['name'] ?? $customer['display_name'] ?? 'Unknown';
+            
+            $formattedCustomers[] = [
+                'id' => $customer['id'],
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'mobile' => $phone,
+                'label' => $name . ($email ? ' - ' . $email : '') . ($phone ? ' - ' . $phone : ''),
+                'username' => $customer['username'] ?? '',
+                'first_name' => $customer['first_name'] ?? '',
+                'last_name' => $customer['last_name'] ?? '',
+                'address' => $customer['address'] ?? '',
+                'city' => $customer['city'] ?? '',
+                'state' => $customer['state'] ?? '',
+                'pincode' => $customer['pincode'] ?? '',
+                'created_at' => $customer['created_at'] ?? ''
+            ];
+        }
+        
         $total = $customerModel->countCustomers($search, $status);
         $totalPages = ceil($total / $limit);
         
         $this->json([
             'success' => true,
-            'data' => $customers,
+            'customers' => $formattedCustomers,  // For POS compatibility
+            'data' => $formattedCustomers,        // For admin page compatibility
             'pagination' => [
                 'current_page' => $page,
                 'total_pages' => $totalPages,

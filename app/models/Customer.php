@@ -320,6 +320,52 @@ class Customer extends BaseModel {
         $result = $stmt->fetch();
         return $result['total'] ?? 0;
     }
+    
+    /**
+     * Get customer statistics
+     */
+    public function getStats() {
+        $stats = [
+            'total' => 0,
+            'new_this_month' => 0,
+            'vip' => 0,
+            'total_points' => 0
+        ];
+        
+        try {
+            // Total customers
+            $sql = "SELECT COUNT(DISTINCT ID) as count FROM {$this->prefix}users";
+            $stmt = $this->db->query($sql);
+            $result = $stmt->fetch();
+            $stats['total'] = $result['count'] ?? 0;
+            
+            // New customers this month
+            $sql = "SELECT COUNT(*) as count 
+                    FROM {$this->prefix}users 
+                    WHERE MONTH(user_registered) = MONTH(CURDATE())
+                    AND YEAR(user_registered) = YEAR(CURDATE())";
+            $stmt = $this->db->query($sql);
+            $result = $stmt->fetch();
+            $stats['new_this_month'] = $result['count'] ?? 0;
+            
+            // VIP customers (with loyalty points > 5000)
+            $sql = "SELECT COUNT(*) as count FROM pos_loyalty_points WHERE points >= 5000";
+            $stmt = $this->db->query($sql);
+            $result = $stmt->fetch();
+            $stats['vip'] = $result['count'] ?? 0;
+            
+            // Total loyalty points
+            $sql = "SELECT COALESCE(SUM(points), 0) as total FROM pos_loyalty_points";
+            $stmt = $this->db->query($sql);
+            $result = $stmt->fetch();
+            $stats['total_points'] = $result['total'] ?? 0;
+            
+        } catch (Exception $e) {
+            error_log("Error fetching customer stats: " . $e->getMessage());
+        }
+        
+        return $stats;
+    }
 }
 
 /**
