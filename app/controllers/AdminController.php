@@ -737,6 +737,138 @@ class AdminController extends BaseController {
     }
     
     /**
+     * Loyalty Programs
+     */
+    public function loyalty() {
+        $this->requireAuth();
+        $this->requirePermission('manage_customers');
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        // Ensure loyalty tables exist
+        $this->ensureLoyaltyTables();
+        
+        // Get loyalty statistics
+        $stats = [];
+        
+        try {
+            // Total loyalty members
+            $stmt = $db->query("SELECT COUNT(*) as count FROM pos_loyalty_points");
+            $result = $stmt->fetch();
+            $stats['total_members'] = $result['count'] ?? 0;
+            
+            // Total points issued
+            $stmt = $db->query("SELECT COALESCE(SUM(total_earned), 0) as total FROM pos_loyalty_points");
+            $result = $stmt->fetch();
+            $stats['total_points_issued'] = $result['total'] ?? 0;
+            
+            // Total points redeemed
+            $stmt = $db->query("SELECT COALESCE(SUM(total_redeemed), 0) as total FROM pos_loyalty_points");
+            $result = $stmt->fetch();
+            $stats['total_points_redeemed'] = $result['total'] ?? 0;
+            
+            // Active points
+            $stmt = $db->query("SELECT COALESCE(SUM(points), 0) as total FROM pos_loyalty_points");
+            $result = $stmt->fetch();
+            $stats['active_points'] = $result['total'] ?? 0;
+            
+            // Tier breakdown
+            $stmt = $db->query("
+                SELECT tier, COUNT(*) as count 
+                FROM pos_loyalty_points 
+                GROUP BY tier
+            ");
+            $tiers = $stmt->fetchAll();
+            $stats['tier_breakdown'] = [];
+            foreach ($tiers as $tier) {
+                $stats['tier_breakdown'][$tier['tier']] = $tier['count'];
+            }
+            
+        } catch (Exception $e) {
+            error_log("Error fetching loyalty stats: " . $e->getMessage());
+        }
+        
+        // Get top loyalty customers
+        $stmt = $db->query("
+            SELECT 
+                lp.*,
+                u.display_name as customer_name,
+                u.user_email as customer_email
+            FROM pos_loyalty_points lp
+            LEFT JOIN {$prefix}users u ON lp.customer_id = u.ID
+            ORDER BY lp.points DESC
+            LIMIT 50
+        ");
+        $topCustomers = $stmt->fetchAll();
+        
+        // Get recent transactions
+        $stmt = $db->query("
+            SELECT 
+                lt.*,
+                u.display_name as customer_name
+            FROM pos_loyalty_transactions lt
+            LEFT JOIN {$prefix}users u ON lt.customer_id = u.ID
+            ORDER BY lt.created_at DESC
+            LIMIT 100
+        ");
+        $recentTransactions = $stmt->fetchAll();
+        
+        $this->view('admin/loyalty', [
+            'title' => 'Loyalty Programs',
+            'stats' => $stats,
+            'topCustomers' => $topCustomers,
+            'recentTransactions' => $recentTransactions
+        ]);
+    }
+    
+    /**
+     * Ensure loyalty tables exist
+     */
+    private function ensureLoyaltyTables() {
+        $db = Database::getInstance();
+        
+        try {
+            // Create loyalty points table
+            $db->query("
+                CREATE TABLE IF NOT EXISTS pos_loyalty_points (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    customer_id BIGINT NOT NULL,
+                    points INT DEFAULT 0,
+                    total_earned INT DEFAULT 0,
+                    total_redeemed INT DEFAULT 0,
+                    tier VARCHAR(20) DEFAULT 'bronze',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY unique_customer (customer_id),
+                    INDEX idx_customer (customer_id),
+                    INDEX idx_tier (tier)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
+            
+            // Create loyalty transactions table
+            $db->query("
+                CREATE TABLE IF NOT EXISTS pos_loyalty_transactions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    customer_id BIGINT NOT NULL,
+                    transaction_type ENUM('earned', 'redeemed', 'expired', 'adjusted') NOT NULL,
+                    points INT NOT NULL,
+                    order_id INT NULL,
+                    description VARCHAR(255),
+                    created_by BIGINT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_customer (customer_id),
+                    INDEX idx_type (transaction_type),
+                    INDEX idx_order (order_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
+            
+        } catch (Exception $e) {
+            error_log("Error creating loyalty tables: " . $e->getMessage());
+        }
+    }
+    
+    /**
      * Stores Management
      */
     public function stores() {

@@ -93,6 +93,7 @@ $router->get('/admin/returns', 'AdminController@returns');
 $router->get('/admin/inventory', 'AdminController@inventory');
 $router->get('/admin/barcodes', 'AdminController@barcodes');
 $router->get('/admin/inventory-alerts', 'AdminController@inventoryAlerts');
+$router->get('/admin/loyalty', 'AdminController@loyalty');
 $router->get('/admin/sessions', 'AdminController@sessions');
 $router->get('/admin/stores', 'AdminController@stores');
 
