@@ -434,6 +434,81 @@ class AdminController extends BaseController {
     }
     
     /**
+     * Returns Management
+     */
+    public function returns() {
+        $this->requireAuth();
+        $this->requirePermission('view_orders');
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        // Get all returns
+        $stmt = $db->query("
+            SELECT 
+                r.*,
+                o.order_number as original_order_number,
+                c.display_name as customer_name
+            FROM pos_returns r
+            LEFT JOIN pos_orders o ON r.order_id = o.id
+            LEFT JOIN {$prefix}users c ON r.customer_id = c.ID
+            ORDER BY r.created_at DESC
+            LIMIT 100
+        ");
+        $returns = $stmt->fetchAll();
+        
+        // Get statistics
+        $stats = [
+            'total_returns' => 0,
+            'pending_returns' => 0,
+            'approved_returns' => 0,
+            'completed_returns' => 0,
+            'rejected_returns' => 0,
+            'total_refund_amount' => 0,
+            'refund_amount_30d' => 0
+        ];
+        
+        try {
+            // Total returns
+            $stmt = $db->query("SELECT COUNT(*) as count FROM pos_returns");
+            $result = $stmt->fetch();
+            $stats['total_returns'] = $result['count'] ?? 0;
+            
+            // By status
+            $stmt = $db->query("
+                SELECT status, COUNT(*) as count, SUM(refund_amount) as total_amount
+                FROM pos_returns
+                GROUP BY status
+            ");
+            while ($row = $stmt->fetch()) {
+                $stats[$row['status'] . '_returns'] = $row['count'];
+                if ($row['status'] === 'completed') {
+                    $stats['total_refund_amount'] = $row['total_amount'] ?? 0;
+                }
+            }
+            
+            // 30-day refunds
+            $stmt = $db->query("
+                SELECT COALESCE(SUM(refund_amount), 0) as amount
+                FROM pos_returns
+                WHERE status = 'completed'
+                AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+            ");
+            $result = $stmt->fetch();
+            $stats['refund_amount_30d'] = $result['amount'] ?? 0;
+            
+        } catch (Exception $e) {
+            // Silently handle if table doesn't exist
+        }
+        
+        $this->view('admin/returns', [
+            'title' => 'Returns Management',
+            'returns' => $returns,
+            'stats' => $stats
+        ]);
+    }
+    
+    /**
      * Cashier Sessions
      */
     public function sessions() {

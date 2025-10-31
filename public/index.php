@@ -89,6 +89,7 @@ $router->get('/admin/reports', 'AdminController@reports');
 $router->get('/admin/products', 'AdminController@products');
 $router->get('/admin/customers', 'AdminController@customers');
 $router->get('/admin/orders', 'AdminController@orders');
+$router->get('/admin/returns', 'AdminController@returns');
 $router->get('/admin/sessions', 'AdminController@sessions');
 $router->get('/admin/stores', 'AdminController@stores');
 

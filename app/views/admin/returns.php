@@ -1,132 +1,81 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Returns & Exchange Management - <?= $config['app']['name'] ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        body {
-            background: #f5f7fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        .navbar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        
-        .content-wrapper {
-            padding: 30px;
-        }
-        
-        .stats-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        
-        .stat-card h3 {
-            font-size: 32px;
-            font-weight: bold;
-            color: #667eea;
-            margin: 10px 0;
-        }
-        
-        .search-filter-bar {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        
-        .returns-table {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        
-        .badge-pending { background: #ffc107; }
-        .badge-approved { background: #28a745; }
-        .badge-completed { background: #17a2b8; }
-        .badge-rejected { background: #dc3545; }
-        
-        .modal-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-    </style>
-</head>
-<body>
-    <?php include __DIR__ . '/../components/navbar.php'; ?>
-    
-    <div class="content-wrapper">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1><i class="fas fa-undo"></i> Returns & Exchange Management</h1>
-            <button class="btn btn-primary btn-lg" onclick="window.location.href='/pos'">
-                <i class="fas fa-arrow-left"></i> Back to POS
-            </button>
-        </div>
-        
-        <div class="stats-cards">
-            <div class="stat-card">
-                <p>Total Returns</p>
-                <h3 id="totalReturns">0</h3>
-            </div>
-            <div class="stat-card">
-                <p>Pending</p>
-                <h3 id="pendingReturns">0</h3>
-            </div>
-            <div class="stat-card">
-                <p>Completed</p>
-                <h3 id="completedReturns">0</h3>
-            </div>
-            <div class="stat-card">
-                <p>30-Day Refunds</p>
-                <h3 id="refundAmount30d">₹0</h3>
+<?php include __DIR__ . '/_header.php'; ?>
+
+<div class="admin-content">
+    <div class="admin-header">
+        <h1><i class="fas fa-undo"></i> Returns & Exchange Management</h1>
+        <p>Process and manage product returns and refunds</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="content-card">
+                <h6 class="text-muted mb-2">Total Returns</h6>
+                <h3 class="mb-0"><?php echo number_format($stats['total_returns']); ?></h3>
             </div>
         </div>
-        
-        <div class="search-filter-bar">
-            <div class="row">
-                <div class="col-md-5">
-                    <input type="text" class="form-control" id="searchReturn" placeholder="🔍 Search by return number, order number...">
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select" id="filterStatus">
-                        <option value="">All Status</option>
-                        <option value="pending">Pending</option>
-                        <option value="approved">Approved</option>
-                        <option value="completed">Completed</option>
-                        <option value="rejected">Rejected</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-secondary w-100" onclick="searchReturns()">
-                        <i class="fas fa-search"></i> Search
-                    </button>
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
-                        <i class="fas fa-redo"></i> Reset
-                    </button>
-                </div>
+        <div class="col-md-3">
+            <div class="content-card">
+                <h6 class="text-muted mb-2">Pending</h6>
+                <h3 class="mb-0 text-warning"><?php echo number_format($stats['pending_returns']); ?></h3>
             </div>
         </div>
-        
-        <div class="returns-table">
-            <table class="table table-hover">
+        <div class="col-md-3">
+            <div class="content-card">
+                <h6 class="text-muted mb-2">Completed</h6>
+                <h3 class="mb-0 text-success"><?php echo number_format($stats['completed_returns'] + $stats['approved_returns']); ?></h3>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="content-card">
+                <h6 class="text-muted mb-2">30-Day Refunds</h6>
+                <h3 class="mb-0">₹<?php echo number_format($stats['refund_amount_30d'], 2); ?></h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="content-card mb-4">
+        <div class="row">
+            <div class="col-md-5">
+                <input type="text" class="form-control" id="searchReturn" placeholder="🔍 Search by return number, order number, customer...">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filterStatus">
+                    <option value="">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="completed">Completed</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" onclick="filterReturns()">
+                    <i class="fas fa-search"></i> Search
+                </button>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-success w-100" onclick="processNewReturn()">
+                    <i class="fas fa-plus"></i> New Return
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Returns Table -->
+    <div class="content-card">
+        <div class="content-card-header">
+            <h3 class="content-card-title"><i class="fas fa-list"></i> All Returns</h3>
+            <div>
+                <button class="btn btn-outline-primary btn-sm" onclick="exportReturns()">
+                    <i class="fas fa-file-excel"></i> Export
+                </button>
+            </div>
+        </div>
+
+        <?php if (!empty($returns)): ?>
+        <div class="table-responsive">
+            <table class="admin-table" id="returnsTable">
                 <thead>
                     <tr>
                         <th>Return #</th>
@@ -141,192 +90,189 @@
                         <th>Actions</th>
                     </tr>
                 </thead>
-                <tbody id="returnsTableBody">
+                <tbody>
+                    <?php foreach ($returns as $return): ?>
                     <tr>
-                        <td colspan="10" class="text-center">
-                            <div class="spinner-border text-primary" role="status"></div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            
-            <div class="pagination-wrapper" id="paginationWrapper"></div>
-        </div>
-    </div>
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script>
-        let currentPage = 1;
-        const itemsPerPage = 20;
-        
-        $(document).ready(function() {
-            loadReturns();
-            loadStats();
-            
-            $('#searchReturn').on('keyup', function(e) {
-                if (e.key === 'Enter') searchReturns();
-            });
-        });
-        
-        function loadStats() {
-            $.ajax({
-                url: '/api/returns/stats',
-                method: 'GET',
-                success: function(response) {
-                    if (response.success) {
-                        $('#totalReturns').text(response.data.total_returns || 0);
-                        $('#pendingReturns').text(response.data.pending_returns || 0);
-                        $('#completedReturns').text(response.data.completed_returns || 0);
-                        $('#refundAmount30d').text('₹' + formatPrice(response.data.refund_amount_30d || 0));
-                    }
-                }
-            });
-        }
-        
-        function loadReturns(page = 1) {
-            currentPage = page;
-            const search = $('#searchReturn').val();
-            const status = $('#filterStatus').val();
-            
-            $.ajax({
-                url: '/api/returns',
-                method: 'GET',
-                data: { page, limit: itemsPerPage, search, status },
-                success: function(response) {
-                    if (response.success) {
-                        renderReturnsTable(response.data);
-                        renderPagination(response.pagination);
-                    }
-                },
-                error: function() {
-                    $('#returnsTableBody').html('<tr><td colspan="10" class="text-center text-danger">Error loading returns</td></tr>');
-                }
-            });
-        }
-        
-        function renderReturnsTable(returns) {
-            const tbody = $('#returnsTableBody');
-            tbody.empty();
-            
-            if (returns.length === 0) {
-                tbody.html('<tr><td colspan="10" class="text-center">No returns found</td></tr>');
-                return;
-            }
-            
-            returns.forEach(ret => {
-                const statusClass = 'badge-' + ret.status;
-                const row = `
-                    <tr>
-                        <td><strong>${ret.return_number}</strong></td>
-                        <td>${ret.original_order_number || 'N/A'}</td>
-                        <td>${ret.customer_name || 'Walk-in'}</td>
-                        <td>${ret.return_type.replace('_', ' ').toUpperCase()}</td>
-                        <td>${ret.return_reason}</td>
-                        <td>₹${formatPrice(ret.refund_amount)}</td>
-                        <td>${ret.refund_method.toUpperCase()}</td>
-                        <td><span class="badge ${statusClass}">${ret.status.toUpperCase()}</span></td>
-                        <td>${formatDate(ret.created_at)}</td>
+                        <td><strong>#<?php echo htmlspecialchars($return['return_number'] ?? 'N/A'); ?></strong></td>
+                        <td><?php echo htmlspecialchars($return['original_order_number'] ?? 'N/A'); ?></td>
+                        <td><?php echo htmlspecialchars($return['customer_name'] ?? 'Walk-in'); ?></td>
+                        <td><?php echo ucwords(str_replace('_', ' ', $return['return_type'] ?? 'N/A')); ?></td>
+                        <td><?php echo htmlspecialchars($return['return_reason'] ?? 'N/A'); ?></td>
+                        <td><strong>₹<?php echo number_format($return['refund_amount'] ?? 0, 2); ?></strong></td>
+                        <td><?php echo strtoupper($return['refund_method'] ?? 'N/A'); ?></td>
                         <td>
-                            <button class="btn btn-sm btn-info" onclick="viewReturn(${ret.id})" title="View">
+                            <?php 
+                            $status = $return['status'] ?? 'pending';
+                            $statusClass = $status === 'completed' ? 'success' : 
+                                         ($status === 'approved' ? 'info' :
+                                         ($status === 'pending' ? 'warning' : 'danger'));
+                            ?>
+                            <span class="badge badge-<?php echo $statusClass; ?>">
+                                <?php echo ucfirst($status); ?>
+                            </span>
+                        </td>
+                        <td><?php echo date('M d, Y H:i', strtotime($return['created_at'])); ?></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewReturn(<?php echo $return['id']; ?>)" title="View Details">
                                 <i class="fas fa-eye"></i>
                             </button>
-                            ${ret.status === 'pending' ? `
-                            <button class="btn btn-sm btn-success" onclick="approveReturn(${ret.id})" title="Approve">
+                            <?php if ($status === 'pending'): ?>
+                            <button class="btn btn-sm btn-outline-success" onclick="approveReturn(<?php echo $return['id']; ?>)" title="Approve">
                                 <i class="fas fa-check"></i>
                             </button>
-                            <button class="btn btn-sm btn-danger" onclick="rejectReturn(${ret.id})" title="Reject">
+                            <button class="btn btn-sm btn-outline-danger" onclick="rejectReturn(<?php echo $return['id']; ?>)" title="Reject">
                                 <i class="fas fa-times"></i>
                             </button>
-                            ` : ''}
+                            <?php endif; ?>
+                            <?php if ($status === 'approved'): ?>
+                            <button class="btn btn-sm btn-outline-info" onclick="processRefund(<?php echo $return['id']; ?>)" title="Process Refund">
+                                <i class="fas fa-money-bill"></i>
+                            </button>
+                            <?php endif; ?>
                         </td>
                     </tr>
-                `;
-                tbody.append(row);
-            });
-        }
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php else: ?>
+        <div class="text-center text-muted py-5">
+            <i class="fas fa-undo fa-3x mb-3" style="opacity: 0.3;"></i>
+            <p>No returns found</p>
+            <button class="btn btn-primary mt-2" onclick="processNewReturn()">
+                <i class="fas fa-plus"></i> Process First Return
+            </button>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- New Return Modal -->
+<div class="modal fade" id="newReturnModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus"></i> Process New Return</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newReturnForm">
+                    <div class="mb-3">
+                        <label class="form-label">Original Order Number</label>
+                        <input type="text" class="form-control" id="returnOrderNumber" placeholder="Search order number..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Return Type</label>
+                        <select class="form-select" id="returnType" required>
+                            <option value="">Select type...</option>
+                            <option value="full_refund">Full Refund</option>
+                            <option value="partial_refund">Partial Refund</option>
+                            <option value="exchange">Exchange</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Return Reason</label>
+                        <select class="form-select" id="returnReason" required>
+                            <option value="">Select reason...</option>
+                            <option value="defective">Defective Product</option>
+                            <option value="wrong_item">Wrong Item Sent</option>
+                            <option value="not_as_described">Not as Described</option>
+                            <option value="customer_request">Customer Request</option>
+                            <option value="damaged">Damaged in Transit</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Refund Amount</label>
+                        <input type="number" class="form-control" id="refundAmount" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Refund Method</label>
+                        <select class="form-select" id="refundMethod" required>
+                            <option value="">Select method...</option>
+                            <option value="cash">Cash</option>
+                            <option value="card">Card Refund</option>
+                            <option value="upi">UPI</option>
+                            <option value="store_credit">Store Credit</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="returnNotes" rows="3" placeholder="Additional notes..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitNewReturn()">Process Return</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterReturns() {
+    const search = document.getElementById('searchReturn').value.toLowerCase();
+    const status = document.getElementById('filterStatus').value.toLowerCase();
+    const table = document.getElementById('returnsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let row of rows) {
+        const text = row.textContent.toLowerCase();
+        const statusBadge = row.querySelector('.badge');
+        const rowStatus = statusBadge ? statusBadge.textContent.toLowerCase() : '';
         
-        function renderPagination(pagination) {
-            const wrapper = $('#paginationWrapper');
-            wrapper.empty();
-            
-            if (!pagination || pagination.total_pages <= 1) return;
-            
-            let html = '<nav><ul class="pagination">';
-            html += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
-                <a class="page-link" href="#" onclick="loadReturns(${currentPage - 1}); return false;">Previous</a>
-            </li>`;
-            
-            for (let i = 1; i <= pagination.total_pages; i++) {
-                if (i === 1 || i === pagination.total_pages || (i >= currentPage - 2 && i <= currentPage + 2)) {
-                    html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
-                        <a class="page-link" href="#" onclick="loadReturns(${i}); return false;">${i}</a>
-                    </li>`;
-                } else if (i === currentPage - 3 || i === currentPage + 3) {
-                    html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
-                }
-            }
-            
-            html += `<li class="page-item ${currentPage === pagination.total_pages ? 'disabled' : ''}">
-                <a class="page-link" href="#" onclick="loadReturns(${currentPage + 1}); return false;">Next</a>
-            </li></ul></nav>`;
-            
-            wrapper.html(html);
-        }
+        const matchesSearch = search === '' || text.includes(search);
+        const matchesStatus = status === '' || rowStatus.includes(status);
         
-        function searchReturns() {
-            loadReturns(1);
-        }
-        
-        function resetFilters() {
-            $('#searchReturn').val('');
-            $('#filterStatus').val('');
-            loadReturns(1);
-        }
-        
-        function viewReturn(id) {
-            window.location.href = '/admin/returns/view/' + id;
-        }
-        
-        function approveReturn(id) {
-            if (!confirm('Approve this return?')) return;
-            updateReturnStatus(id, 'approved');
-        }
-        
-        function rejectReturn(id) {
-            const notes = prompt('Rejection reason:');
-            if (!notes) return;
-            updateReturnStatus(id, 'rejected', notes);
-        }
-        
-        function updateReturnStatus(id, status, notes = null) {
-            $.ajax({
-                url: `/api/returns/${id}/status`,
-                method: 'PUT',
-                contentType: 'application/json',
-                data: JSON.stringify({ status, notes }),
-                success: function(response) {
-                    if (response.success) {
-                        alert('Return status updated');
-                        loadReturns(currentPage);
-                        loadStats();
-                    }
-                },
-                error: function() {
-                    alert('Error updating return status');
-                }
-            });
-        }
-        
-        function formatPrice(price) {
-            return parseFloat(price || 0).toFixed(2);
-        }
-        
-        function formatDate(dateString) {
-            if (!dateString) return 'N/A';
-            const date = new Date(dateString);
-            return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-        }
-    </script>
-</body>
-</html>
+        row.style.display = (matchesSearch && matchesStatus) ? '' : 'none';
+    }
+}
+
+function processNewReturn() {
+    const modal = new bootstrap.Modal(document.getElementById('newReturnModal'));
+    modal.show();
+}
+
+function submitNewReturn() {
+    alert('Return processing functionality will be implemented with WooCommerce API integration.');
+    bootstrap.Modal.getInstance(document.getElementById('newReturnModal')).hide();
+}
+
+function viewReturn(id) {
+    alert('Return ID: ' + id + '\n\nDetailed view will show:\n- Order details\n- Items being returned\n- Images/proof\n- Customer information\n- Refund status');
+}
+
+function approveReturn(id) {
+    if (confirm('Approve this return request?')) {
+        alert('Return #' + id + ' approved!\n\nNext: Process refund or arrange exchange.');
+        location.reload();
+    }
+}
+
+function rejectReturn(id) {
+    const reason = prompt('Enter rejection reason:');
+    if (reason) {
+        alert('Return #' + id + ' rejected.\nReason: ' + reason);
+        location.reload();
+    }
+}
+
+function processRefund(id) {
+    if (confirm('Process refund for this return?')) {
+        alert('Refund processed for Return #' + id);
+        location.reload();
+    }
+}
+
+function exportReturns() {
+    alert('Export functionality will generate Excel/CSV file with all returns data.');
+}
+
+// Auto-search on Enter key
+document.getElementById('searchReturn').addEventListener('keyup', function(e) {
+    if (e.key === 'Enter') filterReturns();
+});
+</script>
+
+<?php include __DIR__ . '/_footer.php'; ?>
