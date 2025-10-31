@@ -90,6 +90,9 @@ $router->get('/admin/products', 'AdminController@products');
 $router->get('/admin/customers', 'AdminController@customers');
 $router->get('/admin/orders', 'AdminController@orders');
 $router->get('/admin/returns', 'AdminController@returns');
+$router->get('/admin/inventory', 'AdminController@inventory');
+$router->get('/admin/barcodes', 'AdminController@barcodes');
+$router->get('/admin/inventory-alerts', 'AdminController@inventoryAlerts');
 $router->get('/admin/sessions', 'AdminController@sessions');
 $router->get('/admin/stores', 'AdminController@stores');
 

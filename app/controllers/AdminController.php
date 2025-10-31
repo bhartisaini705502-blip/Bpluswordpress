@@ -537,6 +537,206 @@ class AdminController extends BaseController {
     }
     
     /**
+     * Inventory Management
+     */
+    public function inventory() {
+        $this->requireAuth();
+        $this->requirePermission('manage_products');
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        // Get products with stock information
+        $stmt = $db->query("
+            SELECT 
+                p.ID as product_id,
+                p.post_title as product_name,
+                p.post_status,
+                pm1.meta_value as sku,
+                pm2.meta_value as stock_quantity,
+                pm3.meta_value as stock_status,
+                pm4.meta_value as regular_price,
+                pm5.meta_value as manage_stock,
+                pm6.meta_value as low_stock_amount
+            FROM {$prefix}posts p
+            LEFT JOIN {$prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_sku'
+            LEFT JOIN {$prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_stock'
+            LEFT JOIN {$prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_stock_status'
+            LEFT JOIN {$prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_regular_price'
+            LEFT JOIN {$prefix}postmeta pm5 ON p.ID = pm5.post_id AND pm5.meta_key = '_manage_stock'
+            LEFT JOIN {$prefix}postmeta pm6 ON p.ID = pm6.post_id AND pm6.meta_key = '_low_stock_amount'
+            WHERE p.post_type = 'product'
+            AND p.post_status IN ('publish', 'draft')
+            ORDER BY p.post_title ASC
+            LIMIT 200
+        ");
+        $products = $stmt->fetchAll();
+        
+        // Get inventory statistics
+        $stats = [
+            'total_products' => 0,
+            'in_stock' => 0,
+            'out_of_stock' => 0,
+            'low_stock' => 0,
+            'total_stock_value' => 0
+        ];
+        
+        try {
+            // Total products
+            $stmt = $db->query("
+                SELECT COUNT(*) as count 
+                FROM {$prefix}posts 
+                WHERE post_type = 'product' 
+                AND post_status = 'publish'
+            ");
+            $result = $stmt->fetch();
+            $stats['total_products'] = $result['count'] ?? 0;
+            
+            // Stock status counts
+            $stmt = $db->query("
+                SELECT 
+                    pm.meta_value as stock_status,
+                    COUNT(*) as count
+                FROM {$prefix}posts p
+                INNER JOIN {$prefix}postmeta pm ON p.ID = pm.post_id
+                WHERE p.post_type = 'product'
+                AND p.post_status = 'publish'
+                AND pm.meta_key = '_stock_status'
+                GROUP BY pm.meta_value
+            ");
+            while ($row = $stmt->fetch()) {
+                if ($row['stock_status'] === 'instock') {
+                    $stats['in_stock'] = $row['count'];
+                } elseif ($row['stock_status'] === 'outofstock') {
+                    $stats['out_of_stock'] = $row['count'];
+                }
+            }
+            
+            // Low stock count
+            $stmt = $db->query("
+                SELECT COUNT(DISTINCT p.ID) as count
+                FROM {$prefix}posts p
+                INNER JOIN {$prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_stock'
+                INNER JOIN {$prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_low_stock_amount'
+                WHERE p.post_type = 'product'
+                AND p.post_status = 'publish'
+                AND CAST(pm1.meta_value AS DECIMAL) <= CAST(pm2.meta_value AS DECIMAL)
+                AND CAST(pm1.meta_value AS DECIMAL) > 0
+            ");
+            $result = $stmt->fetch();
+            $stats['low_stock'] = $result['count'] ?? 0;
+            
+        } catch (Exception $e) {
+            // Silently handle errors
+        }
+        
+        $this->view('admin/inventory', [
+            'title' => 'Inventory Management',
+            'products' => $products,
+            'stats' => $stats
+        ]);
+    }
+    
+    /**
+     * Barcode Management
+     */
+    public function barcodes() {
+        $this->requireAuth();
+        $this->requirePermission('manage_products');
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        // Get products for barcode generation
+        $stmt = $db->query("
+            SELECT 
+                p.ID as product_id,
+                p.post_title as product_name,
+                pm1.meta_value as sku,
+                pm2.meta_value as regular_price,
+                pm3.meta_value as stock_quantity
+            FROM {$prefix}posts p
+            LEFT JOIN {$prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_sku'
+            LEFT JOIN {$prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_regular_price'
+            LEFT JOIN {$prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_stock'
+            WHERE p.post_type = 'product'
+            AND p.post_status = 'publish'
+            ORDER BY p.post_title ASC
+            LIMIT 100
+        ");
+        $products = $stmt->fetchAll();
+        
+        $this->view('admin/barcodes', [
+            'title' => 'Barcode Management',
+            'products' => $products
+        ]);
+    }
+    
+    /**
+     * Inventory Alerts
+     */
+    public function inventoryAlerts() {
+        $this->requireAuth();
+        $this->requirePermission('manage_products');
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        // Get low stock products
+        $stmt = $db->query("
+            SELECT 
+                p.ID as product_id,
+                p.post_title as product_name,
+                pm1.meta_value as sku,
+                pm2.meta_value as stock_quantity,
+                pm3.meta_value as low_stock_amount,
+                pm4.meta_value as stock_status,
+                pm5.meta_value as regular_price
+            FROM {$prefix}posts p
+            LEFT JOIN {$prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_sku'
+            LEFT JOIN {$prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_stock'
+            LEFT JOIN {$prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_low_stock_amount'
+            LEFT JOIN {$prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_stock_status'
+            LEFT JOIN {$prefix}postmeta pm5 ON p.ID = pm5.post_id AND pm5.meta_key = '_regular_price'
+            WHERE p.post_type = 'product'
+            AND p.post_status = 'publish'
+            AND pm4.meta_value != 'outofstock'
+            HAVING (CAST(stock_quantity AS DECIMAL) <= CAST(low_stock_amount AS DECIMAL) 
+                    OR stock_quantity IS NULL 
+                    OR stock_quantity = '' 
+                    OR CAST(stock_quantity AS DECIMAL) <= 5)
+            ORDER BY CAST(stock_quantity AS DECIMAL) ASC
+            LIMIT 100
+        ");
+        $lowStockProducts = $stmt->fetchAll();
+        
+        // Get out of stock products
+        $stmt = $db->query("
+            SELECT 
+                p.ID as product_id,
+                p.post_title as product_name,
+                pm1.meta_value as sku,
+                pm2.meta_value as regular_price
+            FROM {$prefix}posts p
+            LEFT JOIN {$prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_sku'
+            LEFT JOIN {$prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_regular_price'
+            INNER JOIN {$prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_stock_status'
+            WHERE p.post_type = 'product'
+            AND p.post_status = 'publish'
+            AND pm3.meta_value = 'outofstock'
+            ORDER BY p.post_title ASC
+            LIMIT 100
+        ");
+        $outOfStockProducts = $stmt->fetchAll();
+        
+        $this->view('admin/inventory-alerts', [
+            'title' => 'Inventory Alerts',
+            'lowStockProducts' => $lowStockProducts,
+            'outOfStockProducts' => $outOfStockProducts
+        ]);
+    }
+    
+    /**
      * Stores Management
      */
     public function stores() {
