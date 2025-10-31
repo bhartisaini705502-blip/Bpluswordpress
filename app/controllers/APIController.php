@@ -614,4 +614,127 @@ class APIController extends BaseController {
             $this->json(['success' => false, 'message' => 'Error updating return status'], 500);
         }
     }
+    
+    /**
+     * Sales Reports API Endpoints
+     */
+    
+    public function reportsSummary() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        
+        $reportModel = new SalesReport();
+        $summary = $reportModel->getSalesSummary($startDate, $endDate);
+        
+        $this->json([
+            'success' => true,
+            'data' => $summary
+        ]);
+    }
+    
+    public function reportsTrend() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        $groupBy = getGet('group_by', 'day');
+        
+        $reportModel = new SalesReport();
+        $trend = $reportModel->getSalesByDate($startDate, $endDate, $groupBy);
+        
+        $this->json([
+            'success' => true,
+            'data' => $trend
+        ]);
+    }
+    
+    public function reportsPaymentMethods() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        
+        $reportModel = new SalesReport();
+        $paymentMethods = $reportModel->getSalesByPaymentMethod($startDate, $endDate);
+        
+        $this->json([
+            'success' => true,
+            'data' => $paymentMethods
+        ]);
+    }
+    
+    public function reportsTopProducts() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        $limit = (int) getGet('limit', 10);
+        
+        $reportModel = new SalesReport();
+        $topProducts = $reportModel->getTopProducts($startDate, $endDate, $limit);
+        
+        $this->json([
+            'success' => true,
+            'data' => $topProducts
+        ]);
+    }
+    
+    public function reportsHourly() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        
+        $reportModel = new SalesReport();
+        $hourlySales = $reportModel->getHourlySales($startDate, $endDate);
+        
+        $this->json([
+            'success' => true,
+            'data' => $hourlySales
+        ]);
+    }
+    
+    public function reportsCategorySales() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        
+        $reportModel = new SalesReport();
+        $categorySales = $reportModel->getCategorySales($startDate, $endDate);
+        
+        $this->json([
+            'success' => true,
+            'data' => $categorySales
+        ]);
+    }
+    
+    public function reportsCustomerStats() {
+        $this->requireAuth();
+        
+        $startDate = getGet('start_date', date('Y-m-d') . ' 00:00:00');
+        $endDate = getGet('end_date', date('Y-m-d') . ' 23:59:59');
+        
+        $reportModel = new SalesReport();
+        $customerStats = $reportModel->getCustomerStats($startDate, $endDate);
+        
+        $this->json([
+            'success' => true,
+            'data' => $customerStats
+        ]);
+    }
+    
+    public function reportsDashboard() {
+        $this->requireAuth();
+        
+        $reportModel = new SalesReport();
+        $stats = $reportModel->getDashboardStats();
+        
+        $this->json([
+            'success' => true,
+            'data' => $stats
+        ]);
+    }
 }
