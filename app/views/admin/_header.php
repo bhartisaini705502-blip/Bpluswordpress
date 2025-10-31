@@ -70,17 +70,34 @@
             <div class="sidebar-section-title">Sales & Orders</div>
             <li><a href="/admin/orders"><i class="fas fa-receipt"></i> Orders</a></li>
             <li><a href="/admin/sessions"><i class="fas fa-clock"></i> Cashier Sessions</a></li>
-            <li><a href="/admin/reports"><i class="fas fa-chart-bar"></i> Reports</a></li>
+            <li><a href="/admin/sales-analytics"><i class="fas fa-chart-bar"></i> Sales Analytics</a></li>
+            <li><a href="/admin/reports"><i class="fas fa-file-alt"></i> Reports</a></li>
+            <li><a href="/admin/returns"><i class="fas fa-undo"></i> Returns & Exchange</a></li>
             
             <div class="sidebar-section-title">Inventory</div>
             <li><a href="/admin/products"><i class="fas fa-box"></i> Products</a></li>
+            <li><a href="/admin/inventory"><i class="fas fa-warehouse"></i> Inventory Alerts</a></li>
+            <li><a href="/admin/barcodes"><i class="fas fa-barcode"></i> Barcode Management</a></li>
             
             <div class="sidebar-section-title">Customers</div>
             <li><a href="/admin/customers"><i class="fas fa-users"></i> Customers</a></li>
+            <li><a href="/admin/loyalty"><i class="fas fa-gift"></i> Loyalty Program</a></li>
+            
+            <div class="sidebar-section-title">Compliance</div>
+            <li><a href="/admin/gst-reports"><i class="fas fa-file-invoice"></i> GST Reports</a></li>
+            <li><a href="/admin/e-invoice"><i class="fas fa-file-invoice-dollar"></i> E-Invoicing</a></li>
+            
+            <div class="sidebar-section-title">Multi-Store</div>
+            <li><a href="/admin/stores"><i class="fas fa-store"></i> Store Management</a></li>
+            <li><a href="/admin/store-performance"><i class="fas fa-chart-pie"></i> Store Performance</a></li>
+            
+            <div class="sidebar-section-title">Automation</div>
+            <li><a href="/admin/whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp Notifications</a></li>
+            <li><a href="/admin/automation"><i class="fas fa-robot"></i> Workflow Automation</a></li>
+            <li><a href="/admin/bi-dashboard"><i class="fas fa-brain"></i> Business Intelligence</a></li>
             
             <div class="sidebar-section-title">System</div>
             <li><a href="/admin/users"><i class="fas fa-user-tie"></i> Users</a></li>
-            <li><a href="/admin/stores"><i class="fas fa-store"></i> Stores</a></li>
             <li><a href="/admin/settings"><i class="fas fa-cog"></i> Settings</a></li>
         </ul>
     </div>

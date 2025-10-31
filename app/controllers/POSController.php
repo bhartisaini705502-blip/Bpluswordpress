@@ -530,4 +530,158 @@ class POSController extends BaseController {
             $this->json(['success' => false, 'message' => 'Failed to send email'], 500);
         }
     }
+    
+    /**
+     * Process payment and create order
+     */
+    public function processPayment() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (empty($input['cart']) || !is_array($input['cart'])) {
+            $this->json(['success' => false, 'message' => 'Cart is empty'], 400);
+        }
+        
+        if (empty($input['payment_method'])) {
+            $this->json(['success' => false, 'message' => 'Payment method is required'], 400);
+        }
+        
+        try {
+            $orderModel = new Order();
+            
+            $customerId = (int) ($input['customer_id'] ?? 0);
+            $paymentMethod = sanitize($input['payment_method']);
+            $globalDiscount = floatval($input['global_discount'] ?? 0);
+            $subtotal = 0;
+            $totalItemDiscounts = 0;
+            $taxAmount = 0;
+            
+            foreach ($input['cart'] as $item) {
+                $itemSubtotal = $item['price'] * $item['quantity'];
+                $itemDiscount = floatval($item['discount'] ?? 0);
+                $itemTaxRate = floatval($item['tax_rate'] ?? 0);
+                
+                $subtotal += $itemSubtotal;
+                $totalItemDiscounts += $itemDiscount;
+                
+                $itemNetAmount = $itemSubtotal - $itemDiscount;
+                $itemTax = ($itemNetAmount * $itemTaxRate) / 100;
+                $taxAmount += $itemTax;
+            }
+            
+            $netSubtotal = $subtotal - $totalItemDiscounts;
+            $discountAmount = $totalItemDiscounts + (($netSubtotal * $globalDiscount) / 100);
+            $finalSubtotal = $subtotal - $discountAmount;
+            $total = $finalSubtotal + $taxAmount;
+            
+            $orderData = [
+                'customer_id' => $customerId,
+                'user_id' => Session::get('user_id'),
+                'store_id' => 1,
+                'subtotal' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'tax_amount' => $taxAmount,
+                'total' => $total,
+                'payment_method' => $paymentMethod,
+                'payment_status' => 'paid',
+                'order_status' => 'completed',
+                'customer_name' => $input['customer_name'] ?? 'Walk-in Customer',
+                'customer_email' => $input['customer_email'] ?? '',
+                'customer_mobile' => $input['customer_mobile'] ?? ''
+            ];
+            
+            $orderId = $orderModel->createOrder($orderData);
+            
+            $orderItems = [];
+            foreach ($input['cart'] as $item) {
+                $itemSubtotal = $item['price'] * $item['quantity'];
+                $itemDiscount = floatval($item['discount'] ?? 0);
+                $itemTaxRate = floatval($item['tax_rate'] ?? 0);
+                
+                $itemNetAmount = $itemSubtotal - $itemDiscount;
+                $itemTax = ($itemNetAmount * $itemTaxRate) / 100;
+                $itemTotal = $itemNetAmount + $itemTax;
+                
+                $orderItems[] = [
+                    'product_id' => $item['id'],
+                    'product_name' => $item['name'],
+                    'sku' => $item['sku'] ?? '',
+                    'quantity' => $item['quantity'],
+                    'price' => $item['price'],
+                    'discount_amount' => $itemDiscount,
+                    'tax_rate' => $itemTaxRate,
+                    'tax_amount' => $itemTax,
+                    'total' => $itemTotal,
+                    'hsn_code' => $item['hsn_code'] ?? ''
+                ];
+            }
+            
+            $orderModel->addOrderItems($orderId, $orderItems);
+            
+            $order = $orderModel->getOrder($orderId);
+            
+            Session::delete('cart');
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Payment processed successfully',
+                'order_id' => $orderId,
+                'order_number' => $order['order_number']
+            ]);
+            
+        } catch (Exception $e) {
+            error_log("Process payment error: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error processing payment: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Hold current order (save for later)
+     */
+    public function holdOrder() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (empty($input['cart']) || !is_array($input['cart'])) {
+            $this->json(['success' => false, 'message' => 'Cart is empty'], 400);
+        }
+        
+        try {
+            $reference = $input['reference'] ?? 'Hold-' . time();
+            
+            $sql = "INSERT INTO pos_held_orders (user_id, reference_name, cart_data, customer_id, notes)
+                    VALUES (?, ?, ?, ?, ?)";
+            
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                Session::get('user_id'),
+                $reference,
+                json_encode($input['cart']),
+                $input['customer_id'] ?? 0,
+                $input['notes'] ?? ''
+            ]);
+            
+            Session::delete('cart');
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Order held successfully',
+                'reference' => $reference
+            ]);
+            
+        } catch (Exception $e) {
+            error_log("Hold order error: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error holding order'], 500);
+        }
+    }
 }
