@@ -1,33 +1,46 @@
 <?php
 /**
  * Customer Model
- * Handles customer data from local POS database and WooCommerce
+ * Handles customer data from WooCommerce database
  */
 
 require_once __DIR__ . '/BaseModel.php';
 
 class Customer extends BaseModel {
-    protected $table = 'pos_customers';
-
+    
     /**
-     * Get all POS customers with pagination and filters
+     * Get all WooCommerce customers with pagination and filters
      */
     public function getAllCustomers($limit = 20, $offset = 0, $search = '', $status = '') {
-        $sql = "SELECT * FROM {$this->table} WHERE 1=1";
+        $sql = "SELECT 
+                    u.ID as id,
+                    u.user_login as username,
+                    u.user_email as email,
+                    u.display_name as name,
+                    MAX(CASE WHEN um.meta_key = 'first_name' THEN um.meta_value END) as first_name,
+                    MAX(CASE WHEN um.meta_key = 'last_name' THEN um.meta_value END) as last_name,
+                    MAX(CASE WHEN um.meta_key = 'billing_phone' THEN um.meta_value END) as mobile,
+                    MAX(CASE WHEN um.meta_key = 'billing_address_1' THEN um.meta_value END) as address,
+                    MAX(CASE WHEN um.meta_key = 'billing_city' THEN um.meta_value END) as city,
+                    MAX(CASE WHEN um.meta_key = 'billing_state' THEN um.meta_value END) as state,
+                    MAX(CASE WHEN um.meta_key = 'billing_postcode' THEN um.meta_value END) as pincode,
+                    u.user_registered as created_at
+                FROM {$this->prefix}users u
+                LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
+                WHERE 1=1";
+        
         $params = [];
         
         if (!empty($search)) {
-            $sql .= " AND (first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR mobile LIKE ?)";
+            $sql .= " AND (u.user_login LIKE ? OR u.user_email LIKE ? OR u.display_name LIKE ? OR um.meta_value LIKE ?)";
             $searchTerm = "%{$search}%";
             $params = array_merge($params, [$searchTerm, $searchTerm, $searchTerm, $searchTerm]);
         }
         
-        if (!empty($status)) {
-            $sql .= " AND status = ?";
-            $params[] = $status;
-        }
+        $sql .= " GROUP BY u.ID
+                  ORDER BY u.user_registered DESC 
+                  LIMIT ? OFFSET ?";
         
-        $sql .= " ORDER BY created_at DESC LIMIT ? OFFSET ?";
         $params[] = $limit;
         $params[] = $offset;
         
@@ -40,18 +53,17 @@ class Customer extends BaseModel {
      * Count total customers with filters
      */
     public function countCustomers($search = '', $status = '') {
-        $sql = "SELECT COUNT(*) as total FROM {$this->table} WHERE 1=1";
+        $sql = "SELECT COUNT(DISTINCT u.ID) as total 
+                FROM {$this->prefix}users u
+                LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
+                WHERE 1=1";
+        
         $params = [];
         
         if (!empty($search)) {
-            $sql .= " AND (first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR mobile LIKE ?)";
+            $sql .= " AND (u.user_login LIKE ? OR u.user_email LIKE ? OR u.display_name LIKE ? OR um.meta_value LIKE ?)";
             $searchTerm = "%{$search}%";
             $params = array_merge($params, [$searchTerm, $searchTerm, $searchTerm, $searchTerm]);
-        }
-        
-        if (!empty($status)) {
-            $sql .= " AND status = ?";
-            $params[] = $status;
         }
         
         $stmt = $this->db->prepare($sql);
@@ -66,10 +78,19 @@ class Customer extends BaseModel {
     public function searchCustomers($query, $limit = 20) {
         $searchTerm = "%{$query}%";
         
-        $sql = "SELECT * FROM {$this->table}
-                WHERE (first_name LIKE ? OR last_name LIKE ? OR email LIKE ? OR mobile LIKE ?)
-                AND status IN ('active', 'vip')
-                ORDER BY first_name ASC
+        $sql = "SELECT 
+                    u.ID as id,
+                    u.user_login as username,
+                    u.user_email as email,
+                    u.display_name as name,
+                    MAX(CASE WHEN um.meta_key = 'first_name' THEN um.meta_value END) as first_name,
+                    MAX(CASE WHEN um.meta_key = 'last_name' THEN um.meta_value END) as last_name,
+                    MAX(CASE WHEN um.meta_key = 'billing_phone' THEN um.meta_value END) as mobile
+                FROM {$this->prefix}users u
+                LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
+                WHERE (u.user_login LIKE ? OR u.user_email LIKE ? OR u.display_name LIKE ? OR um.meta_value LIKE ?)
+                GROUP BY u.ID
+                ORDER BY u.display_name ASC
                 LIMIT ?";
         
         $stmt = $this->db->prepare($sql);
@@ -81,7 +102,26 @@ class Customer extends BaseModel {
      * Get customer by ID
      */
     public function getCustomer($customerId) {
-        $sql = "SELECT * FROM {$this->table} WHERE id = ? LIMIT 1";
+        $sql = "SELECT 
+                    u.ID as id,
+                    u.user_login as username,
+                    u.user_email as email,
+                    u.display_name as name,
+                    MAX(CASE WHEN um.meta_key = 'first_name' THEN um.meta_value END) as first_name,
+                    MAX(CASE WHEN um.meta_key = 'last_name' THEN um.meta_value END) as last_name,
+                    MAX(CASE WHEN um.meta_key = 'billing_phone' THEN um.meta_value END) as mobile,
+                    MAX(CASE WHEN um.meta_key = 'billing_address_1' THEN um.meta_value END) as address,
+                    MAX(CASE WHEN um.meta_key = 'billing_city' THEN um.meta_value END) as city,
+                    MAX(CASE WHEN um.meta_key = 'billing_state' THEN um.meta_value END) as state,
+                    MAX(CASE WHEN um.meta_key = 'billing_postcode' THEN um.meta_value END) as pincode,
+                    MAX(CASE WHEN um.meta_key = 'billing_country' THEN um.meta_value END) as country,
+                    0 as loyalty_points
+                FROM {$this->prefix}users u
+                LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
+                WHERE u.ID = ?
+                GROUP BY u.ID
+                LIMIT 1";
+        
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$customerId]);
         return $stmt->fetch();
@@ -91,163 +131,236 @@ class Customer extends BaseModel {
      * Get customer by mobile number
      */
     public function getByMobile($mobile) {
-        $sql = "SELECT * FROM {$this->table} WHERE mobile = ? LIMIT 1";
+        $sql = "SELECT 
+                    u.ID as id,
+                    u.user_login as username,
+                    u.user_email as email,
+                    u.display_name as name,
+                    MAX(CASE WHEN um.meta_key = 'billing_phone' THEN um.meta_value END) as mobile
+                FROM {$this->prefix}users u
+                LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
+                WHERE um.meta_key = 'billing_phone' AND um.meta_value = ?
+                GROUP BY u.ID
+                LIMIT 1";
+        
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$mobile]);
         return $stmt->fetch();
     }
 
     /**
-     * Create new customer
+     * Create new customer in WooCommerce
      */
     public function createCustomer($data) {
-        $sql = "INSERT INTO {$this->table} 
-                (first_name, last_name, email, mobile, address, city, state, pincode, 
-                dob, anniversary, loyalty_points, status, notes, wc_customer_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        // Insert into users table
+        $sql = "INSERT INTO {$this->prefix}users 
+                (user_login, user_pass, user_email, user_nicename, display_name, user_registered)
+                VALUES (?, ?, ?, ?, ?, NOW())";
+        
+        $username = $data['email'] ?? 'customer_' . time();
+        $password = wp_hash_password($data['password'] ?? '123456');
+        $displayName = trim(($data['first_name'] ?? '') . ' ' . ($data['last_name'] ?? ''));
         
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
-            $data['first_name'],
-            $data['last_name'],
-            $data['email'] ?? null,
-            $data['mobile'],
-            $data['address'] ?? null,
-            $data['city'] ?? null,
-            $data['state'] ?? null,
-            $data['pincode'] ?? null,
-            $data['dob'] ?? null,
-            $data['anniversary'] ?? null,
-            $data['loyalty_points'] ?? 0,
-            $data['status'] ?? 'active',
-            $data['notes'] ?? null,
-            $data['wc_customer_id'] ?? null
+            $username,
+            $password,
+            $data['email'] ?? '',
+            $username,
+            $displayName ?: $username
         ]);
         
-        return $this->db->lastInsertId();
+        $customerId = $this->db->lastInsertId();
+        
+        // Insert user meta
+        $metaData = [
+            'first_name' => $data['first_name'] ?? '',
+            'last_name' => $data['last_name'] ?? '',
+            'billing_phone' => $data['mobile'] ?? '',
+            'billing_address_1' => $data['address'] ?? '',
+            'billing_city' => $data['city'] ?? '',
+            'billing_state' => $data['state'] ?? '',
+            'billing_postcode' => $data['pincode'] ?? '',
+            'billing_country' => $data['country'] ?? 'IN',
+            'billing_email' => $data['email'] ?? '',
+            'billing_first_name' => $data['first_name'] ?? '',
+            'billing_last_name' => $data['last_name'] ?? ''
+        ];
+        
+        foreach ($metaData as $key => $value) {
+            if (!empty($value)) {
+                $sql = "INSERT INTO {$this->prefix}usermeta (user_id, meta_key, meta_value) VALUES (?, ?, ?)";
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute([$customerId, $key, $value]);
+            }
+        }
+        
+        // Set customer role
+        $capabilities = serialize(['customer' => true]);
+        $sql = "INSERT INTO {$this->prefix}usermeta (user_id, meta_key, meta_value) VALUES (?, '{$this->prefix}capabilities', ?)";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$customerId, $capabilities]);
+        
+        return $customerId;
     }
 
     /**
      * Update customer
      */
     public function updateCustomer($customerId, $data) {
-        $sql = "UPDATE {$this->table} SET
-                first_name = ?, last_name = ?, email = ?, mobile = ?,
-                address = ?, city = ?, state = ?, pincode = ?,
-                dob = ?, anniversary = ?, loyalty_points = ?, status = ?, notes = ?
-                WHERE id = ?";
+        // Update user table
+        if (isset($data['email']) || isset($data['display_name'])) {
+            $updateFields = [];
+            $params = [];
+            
+            if (isset($data['email'])) {
+                $updateFields[] = 'user_email = ?';
+                $params[] = $data['email'];
+            }
+            
+            if (isset($data['display_name'])) {
+                $updateFields[] = 'display_name = ?';
+                $params[] = $data['display_name'];
+            }
+            
+            if (!empty($updateFields)) {
+                $sql = "UPDATE {$this->prefix}users SET " . implode(', ', $updateFields) . " WHERE ID = ?";
+                $params[] = $customerId;
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute($params);
+            }
+        }
         
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            $data['first_name'],
-            $data['last_name'],
-            $data['email'] ?? null,
-            $data['mobile'],
-            $data['address'] ?? null,
-            $data['city'] ?? null,
-            $data['state'] ?? null,
-            $data['pincode'] ?? null,
-            $data['dob'] ?? null,
-            $data['anniversary'] ?? null,
-            $data['loyalty_points'] ?? 0,
-            $data['status'] ?? 'active',
-            $data['notes'] ?? null,
-            $customerId
-        ]);
+        // Update user meta
+        $metaData = [
+            'first_name' => $data['first_name'] ?? null,
+            'last_name' => $data['last_name'] ?? null,
+            'billing_phone' => $data['mobile'] ?? null,
+            'billing_address_1' => $data['address'] ?? null,
+            'billing_city' => $data['city'] ?? null,
+            'billing_state' => $data['state'] ?? null,
+            'billing_postcode' => $data['pincode'] ?? null
+        ];
+        
+        foreach ($metaData as $key => $value) {
+            if ($value !== null) {
+                // Check if meta exists
+                $sql = "SELECT umeta_id FROM {$this->prefix}usermeta WHERE user_id = ? AND meta_key = ?";
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute([$customerId, $key]);
+                $existing = $stmt->fetch();
+                
+                if ($existing) {
+                    // Update
+                    $sql = "UPDATE {$this->prefix}usermeta SET meta_value = ? WHERE user_id = ? AND meta_key = ?";
+                    $stmt = $this->db->prepare($sql);
+                    $stmt->execute([$value, $customerId, $key]);
+                } else {
+                    // Insert
+                    $sql = "INSERT INTO {$this->prefix}usermeta (user_id, meta_key, meta_value) VALUES (?, ?, ?)";
+                    $stmt = $this->db->prepare($sql);
+                    $stmt->execute([$customerId, $key, $value]);
+                }
+            }
+        }
+        
+        return true;
     }
 
     /**
      * Delete customer
      */
     public function deleteCustomer($customerId) {
-        $sql = "DELETE FROM {$this->table} WHERE id = ?";
+        // Delete user meta first
+        $sql = "DELETE FROM {$this->prefix}usermeta WHERE user_id = ?";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute([$customerId]);
-    }
-
-    /**
-     * Update customer statistics after order
-     */
-    public function updateCustomerStats($customerId, $orderTotal) {
-        $sql = "UPDATE {$this->table} SET
-                total_spent = total_spent + ?,
-                total_orders = total_orders + 1
-                WHERE id = ?";
+        $stmt->execute([$customerId]);
         
+        // Delete user
+        $sql = "DELETE FROM {$this->prefix}users WHERE ID = ?";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute([$orderTotal, $customerId]);
-    }
-
-    /**
-     * Add loyalty points
-     */
-    public function addLoyaltyPoints($customerId, $points, $orderId = null, $description = '') {
-        $customer = $this->getCustomer($customerId);
-        if (!$customer) return false;
-        
-        $newBalance = $customer['loyalty_points'] + $points;
-        
-        $sql = "UPDATE {$this->table} SET loyalty_points = ? WHERE id = ?";
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$newBalance, $customerId]);
-        
-        $logSql = "INSERT INTO pos_loyalty_transactions 
-                   (customer_id, order_id, points_change, balance_after, transaction_type, description)
-                   VALUES (?, ?, ?, ?, ?, ?)";
-        $logStmt = $this->db->prepare($logSql);
-        $logStmt->execute([
-            $customerId,
-            $orderId,
-            $points,
-            $newBalance,
-            $points > 0 ? 'earn' : 'redeem',
-            $description
-        ]);
+        $stmt->execute([$customerId]);
         
         return true;
     }
 
     /**
-     * Get customer statistics
+     * Get customer's total orders
      */
-    public function getStats() {
-        $sql = "SELECT 
-                COUNT(*) as total,
-                SUM(CASE WHEN status = 'vip' THEN 1 ELSE 0 END) as vip,
-                SUM(CASE WHEN created_at >= DATE_SUB(NOW(), INTERVAL 1 MONTH) THEN 1 ELSE 0 END) as new_this_month,
-                SUM(loyalty_points) as total_points
-                FROM {$this->table}";
+    public function getCustomerOrderCount($customerId) {
+        $sql = "SELECT COUNT(*) as total 
+                FROM {$this->prefix}posts p
+                INNER JOIN {$this->prefix}postmeta pm ON p.ID = pm.post_id
+                WHERE p.post_type = 'shop_order'
+                AND pm.meta_key = '_customer_user'
+                AND pm.meta_value = ?";
         
         $stmt = $this->db->prepare($sql);
-        $stmt->execute();
-        return $stmt->fetch();
+        $stmt->execute([$customerId]);
+        $result = $stmt->fetch();
+        return $result['total'] ?? 0;
     }
 
     /**
-     * Get customer order history from pos_orders
+     * Get customer's total spent
      */
-    public function getCustomerOrders($customerId, $limit = 10) {
-        $sql = "SELECT * FROM pos_orders
-                WHERE customer_id = ?
-                ORDER BY order_date DESC
-                LIMIT ?";
+    public function getCustomerTotalSpent($customerId) {
+        $sql = "SELECT SUM(CAST(pm2.meta_value AS DECIMAL(10,2))) as total
+                FROM {$this->prefix}posts p
+                INNER JOIN {$this->prefix}postmeta pm ON p.ID = pm.post_id
+                INNER JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id
+                WHERE p.post_type = 'shop_order'
+                AND p.post_status IN ('wc-completed', 'wc-processing')
+                AND pm.meta_key = '_customer_user'
+                AND pm.meta_value = ?
+                AND pm2.meta_key = '_order_total'";
         
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$customerId, $limit]);
-        return $stmt->fetchAll();
+        $stmt->execute([$customerId]);
+        $result = $stmt->fetch();
+        return $result['total'] ?? 0;
     }
+}
 
-    /**
-     * Get customer loyalty transactions
-     */
-    public function getLoyaltyTransactions($customerId, $limit = 20) {
-        $sql = "SELECT * FROM pos_loyalty_transactions
-                WHERE customer_id = ?
-                ORDER BY created_at DESC
-                LIMIT ?";
-        
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([$customerId, $limit]);
-        return $stmt->fetchAll();
+/**
+ * WordPress-style password hashing function
+ */
+function wp_hash_password($password) {
+    $random = '';
+    for ($i = 0; $i < 6; $i++) {
+        $random .= chr(mt_rand(0, 255));
     }
+    $random = base64_encode($random);
+    $salt = substr(str_replace('+', '.', $random), 0, 8);
+    
+    $count_log2 = 8;
+    $hash = md5($salt . $password, true);
+    $count = 1 << $count_log2;
+    do {
+        $hash = md5($hash . $password, true);
+    } while (--$count);
+    
+    $itoa64 = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    $output = '$P$';
+    $output .= $itoa64[min($count_log2, 30)];
+    $output .= $salt;
+    
+    $i = 0;
+    do {
+        $value = ord($hash[$i++]);
+        $output .= $itoa64[$value & 0x3f];
+        if ($i < 16)
+            $value |= ord($hash[$i]) << 8;
+        $output .= $itoa64[($value >> 6) & 0x3f];
+        if ($i++ >= 16)
+            break;
+        if ($i < 16)
+            $value |= ord($hash[$i]) << 16;
+        $output .= $itoa64[($value >> 12) & 0x3f];
+        if ($i++ >= 16)
+            break;
+        $output .= $itoa64[($value >> 18) & 0x3f];
+    } while ($i < 16);
+    
+    return $output;
 }

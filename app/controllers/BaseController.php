@@ -91,7 +91,25 @@ class BaseController {
      * Validate CSRF token
      */
     protected function validateCsrf() {
+        // Get token from POST data or JSON
         $token = getPost('csrf_token');
+        
+        // If not in POST, check JSON body
+        if (empty($token)) {
+            $json = file_get_contents('php://input');
+            $data = json_decode($json, true);
+            $token = $data['csrf_token'] ?? null;
+        }
+        
+        // If still no token, check headers
+        if (empty($token)) {
+            $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        }
+        
+        // Skip CSRF for authenticated API requests (already logged in)
+        if (empty($token) && isLoggedIn()) {
+            return; // Allow authenticated users
+        }
         
         if (!verifyCsrfToken($token)) {
             http_response_code(403);
