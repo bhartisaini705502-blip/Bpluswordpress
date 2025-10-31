@@ -478,4 +478,364 @@ class AdminController extends BaseController {
             'stores' => $stores
         ]);
     }
+    
+    /**
+     * System Options & Features List
+     */
+    public function options() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        // Define all system features with their access levels
+        $features = [
+            [
+                'id' => 1,
+                'category' => 'Core Operations',
+                'name' => 'POS Terminal',
+                'url' => '/pos',
+                'description' => 'Point-of-sale interface with cart, payments, and receipts',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => true,
+                'stock_manager' => true,
+                'icon' => 'fa-cash-register'
+            ],
+            [
+                'id' => 2,
+                'category' => 'Core Operations',
+                'name' => 'Dashboard',
+                'url' => '/dashboard',
+                'description' => 'Sales overview and performance metrics',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-chart-line'
+            ],
+            [
+                'id' => 3,
+                'category' => 'Core Operations',
+                'name' => 'Products',
+                'url' => '/products',
+                'description' => 'Product catalog with stock and pricing',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => true,
+                'icon' => 'fa-box'
+            ],
+            [
+                'id' => 4,
+                'category' => 'Core Operations',
+                'name' => 'Customers',
+                'url' => '/customers',
+                'description' => 'Customer database and purchase history',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-users'
+            ],
+            [
+                'id' => 5,
+                'category' => 'Order Management',
+                'name' => 'Orders & Transactions',
+                'url' => '/admin/orders',
+                'description' => 'Complete order history and management',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-shopping-bag'
+            ],
+            [
+                'id' => 6,
+                'category' => 'Order Management',
+                'name' => 'Returns Management',
+                'url' => '/admin/returns',
+                'description' => 'Process returns and refunds',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-undo'
+            ],
+            [
+                'id' => 7,
+                'category' => 'Inventory',
+                'name' => 'Inventory Management',
+                'url' => '/admin/inventory',
+                'description' => 'Stock levels and inventory tracking',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => true,
+                'icon' => 'fa-warehouse'
+            ],
+            [
+                'id' => 8,
+                'category' => 'Inventory',
+                'name' => 'Barcode Management',
+                'url' => '/admin/barcodes',
+                'description' => 'Generate and print product barcodes',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-barcode'
+            ],
+            [
+                'id' => 9,
+                'category' => 'Inventory',
+                'name' => 'Inventory Alerts',
+                'url' => '/admin/inventory-alerts',
+                'description' => 'Low stock and reorder notifications',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => true,
+                'icon' => 'fa-bell'
+            ],
+            [
+                'id' => 10,
+                'category' => 'Analytics & Reports',
+                'name' => 'Sales Analytics',
+                'url' => '/admin/sales-analytics',
+                'description' => 'Detailed sales reports and trends',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-chart-bar'
+            ],
+            [
+                'id' => 11,
+                'category' => 'Analytics & Reports',
+                'name' => 'Business Intelligence Dashboard',
+                'url' => '/admin/bi-dashboard',
+                'description' => 'AI-powered insights, forecasting, and customer analytics',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-brain'
+            ],
+            [
+                'id' => 12,
+                'category' => 'Analytics & Reports',
+                'name' => 'GST Reports & E-Invoicing',
+                'url' => '/admin/gst-reports',
+                'description' => 'Tax computation and GST compliance',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-file-invoice'
+            ],
+            [
+                'id' => 13,
+                'category' => 'Multi-Store',
+                'name' => 'Multi-Store Management',
+                'url' => '/admin/multi-store',
+                'description' => 'Manage multiple store locations',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-store'
+            ],
+            [
+                'id' => 14,
+                'category' => 'Communications',
+                'name' => 'WhatsApp Integration',
+                'url' => '/admin/whatsapp',
+                'description' => 'Send notifications via WhatsApp',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-whatsapp'
+            ],
+            [
+                'id' => 15,
+                'category' => 'Communications',
+                'name' => 'Email Integration',
+                'url' => '/admin/email-settings',
+                'description' => 'Configure email templates and settings',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-envelope'
+            ],
+            [
+                'id' => 16,
+                'category' => 'Automation',
+                'name' => 'Workflow Automation',
+                'url' => '/admin/automation',
+                'description' => 'Create automated business rules and triggers',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-robot'
+            ],
+            [
+                'id' => 17,
+                'category' => 'Promotions',
+                'name' => 'Discounts & Coupons',
+                'url' => '/admin/discounts',
+                'description' => 'Manage discount rules and promotions',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-tags'
+            ],
+            [
+                'id' => 18,
+                'category' => 'Promotions',
+                'name' => 'Loyalty Programs',
+                'url' => '/admin/loyalty',
+                'description' => 'Customer loyalty and rewards management',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-gift'
+            ],
+            [
+                'id' => 19,
+                'category' => 'Configuration',
+                'name' => 'Payment Methods',
+                'url' => '/admin/payments',
+                'description' => 'Configure payment gateways and options',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-credit-card'
+            ],
+            [
+                'id' => 20,
+                'category' => 'Configuration',
+                'name' => 'Receipt Customization',
+                'url' => '/admin/receipt-settings',
+                'description' => 'Customize receipt templates and branding',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-receipt'
+            ],
+            [
+                'id' => 21,
+                'category' => 'Configuration',
+                'name' => 'User Management',
+                'url' => '/admin/users',
+                'description' => 'Manage users and role assignments',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-user-cog'
+            ],
+            [
+                'id' => 22,
+                'category' => 'Configuration',
+                'name' => 'System Settings',
+                'url' => '/admin/settings',
+                'description' => 'General system configuration',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-cog'
+            ],
+            [
+                'id' => 23,
+                'category' => 'Integration',
+                'name' => 'WooCommerce Sync',
+                'url' => '/admin/sync',
+                'description' => 'Synchronize with WooCommerce',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-sync'
+            ],
+            [
+                'id' => 24,
+                'category' => 'Integration',
+                'name' => 'Offline Mode Settings',
+                'url' => '/admin/offline',
+                'description' => 'Progressive web app and offline configuration',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-wifi'
+            ],
+            [
+                'id' => 25,
+                'category' => 'System',
+                'name' => 'Audit Trail',
+                'url' => '/admin/audit-logs',
+                'description' => 'System logs and user activity tracking',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-history'
+            ],
+            [
+                'id' => 26,
+                'category' => 'System',
+                'name' => 'Database Management',
+                'url' => '/admin/database',
+                'description' => 'Database backup and maintenance',
+                'admin' => true,
+                'manager' => false,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-database'
+            ],
+            [
+                'id' => 27,
+                'category' => 'System',
+                'name' => 'Export/Import',
+                'url' => '/admin/export',
+                'description' => 'Data export and import tools',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-file-export'
+            ],
+            [
+                'id' => 28,
+                'category' => 'System',
+                'name' => 'Notifications Center',
+                'url' => '/admin/notifications',
+                'description' => 'System-wide notifications',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => true,
+                'stock_manager' => true,
+                'icon' => 'fa-bell'
+            ],
+        ];
+        
+        // Group features by category
+        $groupedFeatures = [];
+        foreach ($features as $feature) {
+            $groupedFeatures[$feature['category']][] = $feature;
+        }
+        
+        $this->view('admin/options', [
+            'title' => 'System Options & Features',
+            'features' => $features,
+            'groupedFeatures' => $groupedFeatures
+        ]);
+    }
 }

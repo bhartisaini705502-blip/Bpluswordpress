@@ -79,6 +79,7 @@ $router->post('/api/orders/cancel/{orderId}', 'APIController@cancelHeldOrder');
 // Admin routes
 $router->get('/admin', 'AdminController@index');
 $router->get('/admin/dashboard', 'AdminController@index');
+$router->get('/admin/options', 'AdminController@options');
 $router->get('/admin/users', 'AdminController@users');
 $router->post('/admin/users/save', 'AdminController@saveUser');
 $router->post('/admin/users/delete/{userId}', 'AdminController@deleteUser');

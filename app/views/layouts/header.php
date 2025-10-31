@@ -108,6 +108,13 @@
                             </a>
                         </li>
                         <?php endif; ?>
+                        <?php if (hasPermission('manage_system') || hasPermission('all')): ?>
+                        <li class="nav-item">
+                            <a href="/admin/options" class="<?php echo (strpos($_SERVER['REQUEST_URI'], '/admin/options') !== false) ? 'active' : ''; ?>">
+                                <i class="fas fa-list-check"></i> Options
+                            </a>
+                        </li>
+                        <?php endif; ?>
                         <li class="nav-item mt-4">
                             <a href="/logout">
                                 <i class="fas fa-sign-out-alt"></i> Logout
