@@ -1017,20 +1017,26 @@
                     delay: 250,
                     data: function (params) {
                         return {
-                            search: params.term || ''
+                            search: params.term || '',
+                            limit: 50
                         };
                     },
                     processResults: function (data) {
+                        if (!data || !data.customers) {
+                            console.error('Invalid customer data format:', data);
+                            return { results: [] };
+                        }
                         return {
                             results: data.customers.map(c => ({
                                 id: c.id,
-                                text: c.label,
+                                text: c.label || c.name || 'Unknown',
                                 customer: c
                             }))
                         };
                     },
                     cache: true
                 },
+                minimumInputLength: 0,
                 templateResult: formatCustomer,
                 templateSelection: formatCustomerSelection
             }).on('select2:select', function (e) {
