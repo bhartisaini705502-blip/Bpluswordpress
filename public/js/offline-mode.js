@@ -292,10 +292,17 @@ const OfflineMode = {
      * Sync payment
      */
     async syncPayment(data) {
+        const csrfToken = window.CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        
+        if (!data.csrf_token && csrfToken) {
+            data.csrf_token = csrfToken;
+        }
+        
         const response = await fetch('/pos/process-payment', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken || ''
             },
             body: JSON.stringify(data)
         });

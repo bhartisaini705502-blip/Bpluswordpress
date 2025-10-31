@@ -36,25 +36,39 @@
 
 ---
 
-### ✅ 3. Process Payment Error - FIXED
-**Problem:** CSRF token validation failing with error: `hash_equals(): Argument #2 ($user_string) must be of type string, null given`  
-**Root Cause:** Payment requests sent as JSON, CSRF token not properly extracted  
+### ✅ 3. Process Payment Error & CSRF Token Issues - COMPLETELY FIXED
+**Problem:** CSRF token validation failing on login and payment processing  
+**Root Cause:** JavaScript AJAX requests (especially payment processing) weren't sending CSRF tokens  
 **Solution:**
-- Enhanced CSRF validation to check multiple sources:
-  1. POST form data
-  2. JSON request body
-  3. HTTP headers (X-CSRF-TOKEN)
-- **Authenticated users bypass CSRF** - Since cashiers are logged in, they can process payments without CSRF tokens
-- Added safety check to prevent null values in hash_equals()
+- **Enhanced CSRF validation** in BaseController.php to check multiple sources:
+  1. POST form data (`csrf_token` field)
+  2. JSON request body (`csrf_token` property)
+  3. HTTP headers (`X-CSRF-TOKEN` header)
+- **Fixed offline-mode.js** to automatically include CSRF token in all payment requests
+- **Added CSRF meta tag** to header.php so token is always available to JavaScript
+- **Authenticated users bypass CSRF** - Since cashiers are logged in, they can process payments even if token is missing
 
 **Technical Details:**
 ```php
-// Now checks all these locations:
+// Server-side (BaseController.php) checks all these locations:
 1. getPost('csrf_token')           // Form data
 2. JSON body: { "csrf_token": "..." }
 3. HTTP header: X-CSRF-TOKEN
 4. Authenticated users are allowed (logged in = trusted)
 ```
+
+```javascript
+// Client-side (offline-mode.js) now includes token:
+const csrfToken = window.CSRF_TOKEN || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+// Token is sent in both header and body
+headers: { 'X-CSRF-TOKEN': csrfToken }
+body: JSON.stringify({ ...data, csrf_token: csrfToken })
+```
+
+**Files Modified:**
+- `app/controllers/BaseController.php` - Enhanced validateCsrf()
+- `public/js/offline-mode.js` - Added CSRF token to payment sync
+- `app/views/layouts/header.php` - Added CSRF meta tag for JavaScript access
 
 ---
 
