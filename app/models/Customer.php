@@ -285,6 +285,22 @@ class Customer extends BaseModel {
     }
 
     /**
+     * Get customer's loyalty points
+     */
+    public function getLoyaltyPoints($customerId) {
+        try {
+            $sql = "SELECT points FROM pos_loyalty_points WHERE customer_id = ?";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$customerId]);
+            $result = $stmt->fetch();
+            return $result['points'] ?? 0;
+        } catch (Exception $e) {
+            // Table might not exist yet
+            return 0;
+        }
+    }
+    
+    /**
      * Get customer's total orders
      */
     public function getCustomerOrderCount($customerId) {

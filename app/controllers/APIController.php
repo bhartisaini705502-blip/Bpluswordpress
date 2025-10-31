@@ -354,28 +354,45 @@ class APIController extends BaseController {
         
         $customers = $customerModel->getAllCustomers($limit, $offset, $search, $status);
         
-        // Format customers for POS Select2 compatibility
+        // Format customers for POS Select2 compatibility and add additional data
         $formattedCustomers = [];
         foreach ($customers as $customer) {
+            $customerId = $customer['id'];
             $phone = $customer['mobile'] ?? '';
             $email = $customer['email'] ?? '';
             $name = $customer['name'] ?? $customer['display_name'] ?? 'Unknown';
+            $firstName = $customer['first_name'] ?? '';
+            $lastName = $customer['last_name'] ?? '';
+            
+            // Get loyalty points
+            $loyaltyPoints = $customerModel->getLoyaltyPoints($customerId);
+            
+            // Get order statistics
+            $totalOrders = $customerModel->getCustomerOrderCount($customerId);
+            $totalSpent = $customerModel->getCustomerTotalSpent($customerId);
+            
+            // Determine status (VIP if > 5000 loyalty points or > ₹50000 spent)
+            $status = ($loyaltyPoints >= 5000 || $totalSpent >= 50000) ? 'vip' : 'regular';
             
             $formattedCustomers[] = [
-                'id' => $customer['id'],
+                'id' => $customerId,
                 'name' => $name,
                 'email' => $email,
                 'phone' => $phone,
                 'mobile' => $phone,
                 'label' => $name . ($email ? ' - ' . $email : '') . ($phone ? ' - ' . $phone : ''),
                 'username' => $customer['username'] ?? '',
-                'first_name' => $customer['first_name'] ?? '',
-                'last_name' => $customer['last_name'] ?? '',
+                'first_name' => $firstName,
+                'last_name' => $lastName,
                 'address' => $customer['address'] ?? '',
                 'city' => $customer['city'] ?? '',
                 'state' => $customer['state'] ?? '',
                 'pincode' => $customer['pincode'] ?? '',
-                'created_at' => $customer['created_at'] ?? ''
+                'created_at' => $customer['created_at'] ?? '',
+                'status' => $status,
+                'loyalty_points' => $loyaltyPoints,
+                'total_orders' => $totalOrders,
+                'total_spent' => $totalSpent
             ];
         }
         
