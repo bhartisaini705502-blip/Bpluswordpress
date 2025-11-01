@@ -97,6 +97,13 @@ $router->get('/admin/inventory-alerts', 'AdminController@inventoryAlerts');
 $router->get('/admin/loyalty', 'AdminController@loyalty');
 $router->get('/admin/sessions', 'AdminController@sessions');
 $router->get('/admin/stores', 'AdminController@stores');
+$router->get('/admin/sales-analytics', 'AdminController@salesAnalytics');
+$router->get('/admin/gst-reports', 'AdminController@gstReports');
+$router->get('/admin/whatsapp', 'AdminController@whatsapp');
+$router->get('/admin/automation', 'AdminController@automation');
+$router->get('/admin/discounts', 'AdminController@discounts');
+$router->get('/admin/payments', 'AdminController@payments');
+$router->get('/admin/bi-dashboard', 'AdminController@biDashboard');
 
 // Dispatch the request
 $router->dispatch();

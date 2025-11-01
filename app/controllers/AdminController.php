@@ -1245,4 +1245,88 @@ class AdminController extends BaseController {
             'groupedFeatures' => $groupedFeatures
         ]);
     }
+    
+    /**
+     * Sales Analytics (already exists in sales-analytics.php view)
+     */
+    public function salesAnalytics() {
+        $this->requireAuth();
+        $this->requirePermission('view_reports');
+        
+        $this->view('admin/sales-analytics', [
+            'title' => 'Sales Analytics'
+        ]);
+    }
+    
+    /**
+     * GST Reports
+     */
+    public function gstReports() {
+        $this->requireAuth();
+        $this->requirePermission('view_reports');
+        
+        $this->view('admin/gst-reports', [
+            'title' => 'GST Reports'
+        ]);
+    }
+    
+    /**
+     * WhatsApp Notifications
+     */
+    public function whatsapp() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $this->view('admin/whatsapp', [
+            'title' => 'WhatsApp Notifications'
+        ]);
+    }
+    
+    /**
+     * Workflow Automation
+     */
+    public function automation() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $this->view('admin/automation', [
+            'title' => 'Workflow Automation'
+        ]);
+    }
+    
+    /**
+     * Discount Management
+     */
+    public function discounts() {
+        $this->requireAuth();
+        $this->requirePermission('manage_products');
+        
+        $this->view('admin/discounts', [
+            'title' => 'Discount Management'
+        ]);
+    }
+    
+    /**
+     * Payment Methods Configuration
+     */
+    public function payments() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $this->view('admin/payments', [
+            'title' => 'Payment Methods'
+        ]);
+    }
+    
+    /**
+     * Business Intelligence Dashboard (already exists in bi-dashboard.php view)
+     */
+    public function biDashboard() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $this->view('admin/bi-dashboard', [
+            'title' => 'Business Intelligence'
+        ]);
+    }
 }
