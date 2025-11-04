@@ -755,6 +755,9 @@
                 </div>
             </div>
             <div class="pos-user-section">
+                <button onclick="showOrdersHistory()" class="pos-logout-btn" style="background: #3b82f6; margin-right: 12px;">
+                    <i class="fas fa-receipt"></i> My Orders
+                </button>
                 <div class="pos-user-info">
                     <i class="fas fa-user-circle"></i>
                     <span><?php echo htmlspecialchars(Session::get('username', 'Cashier')); ?></span>
@@ -962,6 +965,43 @@
                     <button type="button" class="btn btn-primary" onclick="processSplitPayment()" id="completeSplitBtn" disabled>
                         <i class="fas fa-check-circle"></i> Complete Payment
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders History Modal -->
+    <div class="modal fade" id="ordersHistoryModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-receipt"></i> My Orders History</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3 d-flex gap-2">
+                        <input type="date" id="orderDateFilter" class="form-control" style="width: auto;" />
+                        <select id="orderStatusFilter" class="form-select" style="width: auto;">
+                            <option value="">All Status</option>
+                            <option value="completed">Completed</option>
+                            <option value="processing">Processing</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="loadOrdersHistory()">
+                            <i class="fas fa-filter"></i> Filter
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetOrderFilters()">
+                            <i class="fas fa-redo"></i> Reset
+                        </button>
+                    </div>
+
+                    <div id="ordersHistoryList">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1482,11 +1522,12 @@
                         clearSelectedCustomer();
                         updateCartDisplay();
                         
-                        // Show success message
-                        alert('✅ Order completed successfully! Order ID: ' + response.order_id);
+                        // Show success message and ask about printing
+                        const printNow = confirm('✅ Order completed successfully! Order ID: ' + response.order_id + '\n\n🖨️ Do you want to print the receipt?');
                         
-                        // Auto-print receipt (opens in new window with auto-print enabled)
-                        printReceipt(response.order_id, true);
+                        if (printNow) {
+                            printReceipt(response.order_id, true);
+                        }
                     } else {
                         alert('❌ Error: ' + response.message);
                     }
@@ -1695,11 +1736,12 @@
                         clearSelectedCustomer();
                         updateCartDisplay();
                         
-                        // Show success message
-                        alert('✅ Order completed successfully! Order ID: ' + response.order_id);
+                        // Show success message and ask about printing
+                        const printNow = confirm('✅ Order completed successfully! Order ID: ' + response.order_id + '\n\n🖨️ Do you want to print the receipt?');
                         
-                        // Auto-print receipt
-                        printReceipt(response.order_id, true);
+                        if (printNow) {
+                            printReceipt(response.order_id, true);
+                        }
                     } else {
                         alert('❌ Error: ' + response.message);
                     }
@@ -1951,6 +1993,142 @@
         // Show add customer modal
         function showAddCustomerModal() {
             alert('Add customer feature coming soon!');
+        }
+
+        // Show orders history modal
+        function showOrdersHistory() {
+            const modalElement = document.getElementById('ordersHistoryModal');
+            const modal = new bootstrap.Modal(modalElement);
+            modal.show();
+            loadOrdersHistory();
+        }
+
+        // Load orders history
+        function loadOrdersHistory() {
+            const dateFilter = $('#orderDateFilter').val();
+            const statusFilter = $('#orderStatusFilter').val();
+            
+            $('#ordersHistoryList').html(`
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            `);
+
+            const params = new URLSearchParams();
+            if (dateFilter) params.append('date', dateFilter);
+            if (statusFilter) params.append('status', statusFilter);
+
+            $.ajax({
+                url: '/api/orders/my-orders?' + params.toString(),
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.orders) {
+                        displayOrdersHistory(response.orders);
+                    } else {
+                        $('#ordersHistoryList').html(`
+                            <div class="alert alert-warning">
+                                <i class="fas fa-info-circle"></i> No orders found
+                            </div>
+                        `);
+                    }
+                },
+                error: function() {
+                    $('#ordersHistoryList').html(`
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i> Error loading orders. Please try again.
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // Display orders history
+        function displayOrdersHistory(orders) {
+            if (orders.length === 0) {
+                $('#ordersHistoryList').html(`
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> No orders found
+                    </div>
+                `);
+                return;
+            }
+
+            let html = `
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Order #</th>
+                                <th>Date & Time</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th>Payment</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            orders.forEach(order => {
+                const orderDate = new Date(order.created_at || order.order_date);
+                const statusClass = order.order_status === 'completed' ? 'success' : 
+                                  order.order_status === 'processing' ? 'warning' : 'secondary';
+                
+                html += `
+                    <tr>
+                        <td><strong>${escapeHtml(order.order_number || order.order_id)}</strong></td>
+                        <td>${orderDate.toLocaleString('en-IN', { 
+                            day: '2-digit', 
+                            month: 'short', 
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        })}</td>
+                        <td>${escapeHtml(order.customer_name || 'Walk-in Customer')}</td>
+                        <td>${order.total_items || '-'}</td>
+                        <td><span class="badge bg-info">${(order.payment_method || 'CASH').toUpperCase()}</span></td>
+                        <td><strong>₹${formatPrice(order.total)}</strong></td>
+                        <td><span class="badge bg-${statusClass}">${(order.order_status || 'completed').toUpperCase()}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="viewOrderDetails(${order.wc_order_id || order.order_id})" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="printReceipt(${order.wc_order_id || order.order_id}, true)" title="Print Receipt">
+                                <i class="fas fa-print"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            $('#ordersHistoryList').html(html);
+        }
+
+        // View order details
+        function viewOrderDetails(orderId) {
+            if (!orderId) {
+                alert('Invalid order ID');
+                return;
+            }
+            // Open receipt in new window (preview mode - no auto-print)
+            printReceipt(orderId, false);
+        }
+
+        // Reset order filters
+        function resetOrderFilters() {
+            $('#orderDateFilter').val('');
+            $('#orderStatusFilter').val('');
+            loadOrdersHistory();
         }
 
         // Utility functions

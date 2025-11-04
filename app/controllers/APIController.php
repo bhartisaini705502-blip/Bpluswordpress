@@ -339,6 +339,78 @@ class APIController extends BaseController {
     }
     
     /**
+     * Get cashier's order history
+     */
+    public function getMyOrders() {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        $userId = Session::get('user_id');
+        $userRole = Session::get('user_role');
+        
+        // Get filter parameters
+        $date = sanitize(getGet('date', ''));
+        $status = sanitize(getGet('status', ''));
+        
+        try {
+            // Build query
+            $sql = "
+                SELECT 
+                    o.id,
+                    o.order_number,
+                    o.wc_order_id,
+                    o.customer_id,
+                    o.subtotal,
+                    o.discount_amount,
+                    o.tax_amount,
+                    o.total,
+                    o.payment_method,
+                    o.order_status,
+                    o.created_at,
+                    c.display_name as customer_name,
+                    (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id) as total_items
+                FROM pos_orders o
+                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
+                WHERE 1=1
+            ";
+            
+            $params = [];
+            
+            // Cashiers can only see their own orders, admins can see all
+            if ($userRole !== 'administrator' && $userRole !== 'shop_manager') {
+                $sql .= " AND o.user_id = ?";
+                $params[] = $userId;
+            }
+            
+            // Filter by date if provided
+            if (!empty($date)) {
+                $sql .= " AND DATE(o.created_at) = ?";
+                $params[] = $date;
+            }
+            
+            // Filter by status if provided
+            if (!empty($status)) {
+                $sql .= " AND o.order_status = ?";
+                $params[] = $status;
+            }
+            
+            $sql .= " ORDER BY o.created_at DESC LIMIT 100";
+            
+            $stmt = $db->query($sql, $params);
+            $orders = $stmt->fetchAll();
+            
+            $this->json([
+                'success' => true,
+                'orders' => $orders
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching orders: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching orders'], 500);
+        }
+    }
+    
+    /**
      * Get all customers with pagination and filters
      */
     public function customers() {
