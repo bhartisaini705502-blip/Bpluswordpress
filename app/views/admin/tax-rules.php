@@ -93,11 +93,11 @@ include 'app/views/admin/_header.php';
 
                     <!-- Category Field -->
                     <div class="mb-3" id="categoryField" style="display: none;">
-                        <label class="form-label">Product Category <span class="text-danger">*</span></label>
+                        <label class="form-label">Product Category <span class="text-danger" id="categoryRequired">*</span></label>
                         <select class="form-select" id="categoryId" name="category_id">
-                            <option value="">Select Category</option>
+                            <option value="">Select Category (Optional for Price Range)</option>
                         </select>
-                        <small class="text-muted">Tax will be applied to all products in this category</small>
+                        <small class="text-muted" id="categoryHelp">Tax will be applied to all products in this category</small>
                     </div>
 
                     <!-- Price Range Fields -->
@@ -166,6 +166,8 @@ function toggleRuleFields() {
     const ruleType = document.getElementById('ruleType').value;
     const categoryField = document.getElementById('categoryField');
     const priceRangeFields = document.getElementById('priceRangeFields');
+    const categoryRequired = document.getElementById('categoryRequired');
+    const categoryHelp = document.getElementById('categoryHelp');
     
     if (ruleType === 'category') {
         categoryField.style.display = 'block';
@@ -173,12 +175,16 @@ function toggleRuleFields() {
         document.getElementById('categoryId').required = true;
         document.getElementById('minPrice').required = false;
         document.getElementById('maxPrice').required = false;
+        categoryRequired.style.display = 'inline';
+        categoryHelp.textContent = 'Tax will be applied to all products in this category';
     } else if (ruleType === 'price_range') {
-        categoryField.style.display = 'none';
+        categoryField.style.display = 'block';
         priceRangeFields.style.display = 'block';
         document.getElementById('categoryId').required = false;
         document.getElementById('minPrice').required = false;
         document.getElementById('maxPrice').required = false;
+        categoryRequired.style.display = 'none';
+        categoryHelp.textContent = 'Optional: Select a category to apply this tax only to products in that category within the price range';
     } else {
         categoryField.style.display = 'none';
         priceRangeFields.style.display = 'none';
