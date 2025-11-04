@@ -72,11 +72,15 @@ class Order extends BaseModel {
                     oi.order_item_name as product_name,
                     oim1.meta_value as quantity,
                     oim2.meta_value as total,
-                    oim3.meta_value as product_id
+                    oim3.meta_value as product_id,
+                    oim4.meta_value as tax_amount,
+                    oim5.meta_value as line_subtotal
                 FROM {$this->prefix}woocommerce_order_items oi
                 LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim1 ON oi.order_item_id = oim1.order_item_id AND oim1.meta_key = '_qty'
                 LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim2 ON oi.order_item_id = oim2.order_item_id AND oim2.meta_key = '_line_total'
                 LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim3 ON oi.order_item_id = oim3.order_item_id AND oim3.meta_key = '_product_id'
+                LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim4 ON oi.order_item_id = oim4.order_item_id AND oim4.meta_key = '_line_tax'
+                LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim5 ON oi.order_item_id = oim5.order_item_id AND oim5.meta_key = '_line_subtotal'
                 WHERE oi.order_id = ?
                 AND oi.order_item_type = 'line_item'";
         

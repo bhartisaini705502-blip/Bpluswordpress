@@ -222,12 +222,6 @@
 <body>
     <?php
     $settings = $config['pos']['receipt'] ?? [];
-    $taxRates = [
-        'standard' => 0.18,
-        'reduced-rate' => 0.05,
-        'zero-rate' => 0.00,
-        '' => 0.18
-    ];
     ?>
     <div class="receipt-container <?php echo ($settings['paper_size'] ?? '') === '58mm' ? 'thermal-58' : ''; ?>">
         <!-- Header -->
@@ -290,25 +284,27 @@
                 $taxBreakdown = [];
                 if (!empty($items)): 
                     foreach ($items as $item): 
-                        $regularPrice = $item['regular_price'] ?? $item['price'] ?? 0;
-                        $price = $item['price'] ?? 0;
-                        $itemDiscount = $item['item_discount'] ?? 0;
-                        $taxClass = $item['tax_class'] ?? '';
-                        $taxStatus = $item['tax_status'] ?? 'taxable';
-                        $quantity = $item['quantity'] ?? 1;
+                        $quantity = (int)($item['quantity'] ?? 1);
                         
-                        $taxRate = ($taxStatus === 'taxable') ? ($taxRates[$taxClass] ?? $taxRates['standard']) : 0;
-                        $taxPercent = ($taxRate * 100);
+                        // Use actual order data from WooCommerce only
+                        $itemTax = (float)($item['tax_amount'] ?? 0);
+                        $lineSubtotal = (float)($item['line_subtotal'] ?? 0);
+                        $lineTotal = (float)($item['total'] ?? 0);
                         
-                        // Tax-Inclusive Calculation (GST already in MRP)
-                        $priceAfterDiscount = $price - $itemDiscount;
-                        $basePrice = $priceAfterDiscount / (1 + $taxRate);
-                        $itemTaxPerUnit = $priceAfterDiscount - $basePrice;
-                        $itemTax = $itemTaxPerUnit * $quantity;
-                        $itemTotal = $priceAfterDiscount * $quantity;
+                        // Calculate unit price from order data
+                        $price = ($quantity > 0) ? ($lineSubtotal / $quantity) : 0;
+                        $itemTotal = $lineTotal;
+                        
+                        // Calculate actual tax percentage from WooCommerce line data
+                        if ($itemTax > 0 && $lineSubtotal > 0) {
+                            // Tax percentage = (line_tax / line_subtotal) * 100
+                            $taxPercent = ($itemTax / $lineSubtotal) * 100;
+                        } else {
+                            $taxPercent = 0;
+                        }
                         
                         // Group tax by rate
-                        $taxKey = number_format($taxPercent, 0);
+                        $taxKey = number_format($taxPercent, 2);
                         if (!isset($taxBreakdown[$taxKey])) {
                             $taxBreakdown[$taxKey] = 0;
                         }
@@ -318,14 +314,9 @@
                     <td>
                         <div class="item-name"><?php echo htmlspecialchars($item['product_name'] ?? $item['name']); ?></div>
                         <div class="item-details">
-                            <?php if ($regularPrice > $price): ?>
-                                MRP: ₹<?php echo number_format($regularPrice, 2); ?> 
-                                (Save: ₹<?php echo number_format($regularPrice - $price, 2); ?>)<br>
+                            <?php if ($itemTax > 0): ?>
+                                Tax @ <?php echo number_format($taxPercent, 2); ?>%: ₹<?php echo number_format($itemTax, 2); ?>
                             <?php endif; ?>
-                            <?php if ($itemDiscount > 0): ?>
-                                Extra Disc: ₹<?php echo number_format($itemDiscount, 2); ?><br>
-                            <?php endif; ?>
-                            Tax: <?php echo number_format($taxPercent, 0); ?>% (₹<?php echo number_format($itemTax, 2); ?>)
                         </div>
                     </td>
                     <td class="text-right"><?php echo $quantity; ?></td>
