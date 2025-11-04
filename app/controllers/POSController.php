@@ -486,12 +486,26 @@ class POSController extends BaseController {
         
         $orderItems = $orderModel->getOrderItems($orderId);
         
+        // Load receipt settings from database
+        $db = Database::getInstance();
+        $stmt = $db->query("SELECT setting_value FROM pos_settings WHERE setting_key = 'receipt_settings'");
+        $settingsRow = $stmt->fetch();
+        
+        $receiptSettings = [];
+        if ($settingsRow && !empty($settingsRow['setting_value'])) {
+            $receiptSettings = json_decode($settingsRow['setting_value'], true) ?? [];
+        }
+        
+        // Merge with config defaults
+        $config = $this->config;
+        $config['pos']['receipt'] = array_merge($config['pos']['receipt'] ?? [], $receiptSettings);
+        
         // Use partial to render without sidebar/layout
         $this->partial('pos/receipt', [
             'title' => 'Receipt - Order #' . $orderId,
             'order' => $order,
             'items' => $orderItems,
-            'config' => $this->config
+            'config' => $config
         ]);
     }
     
@@ -517,7 +531,20 @@ class POSController extends BaseController {
         
         $orderItems = $orderModel->getOrderItems($orderId);
         
+        // Load receipt settings from database
+        $db = Database::getInstance();
+        $stmt = $db->query("SELECT setting_value FROM pos_settings WHERE setting_key = 'receipt_settings'");
+        $settingsRow = $stmt->fetch();
+        
+        $receiptSettings = [];
+        if ($settingsRow && !empty($settingsRow['setting_value'])) {
+            $receiptSettings = json_decode($settingsRow['setting_value'], true) ?? [];
+        }
+        
+        // Merge with config defaults
         $config = $this->config;
+        $config['pos']['receipt'] = array_merge($config['pos']['receipt'] ?? [], $receiptSettings);
+        
         $items = $orderItems;
         
         ob_start();
