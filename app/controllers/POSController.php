@@ -7,6 +7,7 @@
 require_once ROOT_PATH . '/app/controllers/BaseController.php';
 require_once ROOT_PATH . '/app/models/Product.php';
 require_once ROOT_PATH . '/app/models/Customer.php';
+require_once ROOT_PATH . '/app/models/Order.php';
 require_once ROOT_PATH . '/app/helpers/WooCommerceAPI.php';
 
 class POSController extends BaseController {
