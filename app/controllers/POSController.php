@@ -245,11 +245,15 @@ class POSController extends BaseController {
             $itemDiscountTotal = $itemDiscount * $quantity;
             $taxablePrice = $price - $itemDiscount;
             
-            // Calculate tax per product
+            // Calculate tax per product (Tax-Inclusive - extract GST from MRP)
             $itemTax = 0;
             if ($taxStatus === 'taxable') {
                 $taxRate = $taxRates[$taxClass] ?? $taxRates['standard'];
-                $itemTax = ($taxablePrice * $taxRate) * $quantity;
+                // MRP already includes tax, so we extract it using reverse calculation
+                $priceInclTax = $taxablePrice;
+                $basePrice = $priceInclTax / (1 + $taxRate);
+                $taxAmount = $priceInclTax - $basePrice;
+                $itemTax = $taxAmount * $quantity;
             }
             
             $subtotal += $itemSubtotal;
@@ -265,7 +269,8 @@ class POSController extends BaseController {
         $netSubtotal = $subtotal - $totalItemDiscounts;
         $globalDiscount = ($discountPercent > 0) ? calculateDiscount($netSubtotal, $discountPercent) : 0;
         $totalDiscounts = $globalDiscount + $totalItemDiscounts;
-        $total = $netSubtotal - $globalDiscount + $totalTax;
+        // Tax is already included in MRP, so don't add it again
+        $total = $netSubtotal - $globalDiscount;
         
         // Validate split payments if applicable
         if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
