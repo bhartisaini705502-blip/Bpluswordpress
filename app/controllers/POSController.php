@@ -331,11 +331,11 @@ class POSController extends BaseController {
         ];
         
         // Add discount as a fee line (negative amount)  
-        if ($discount > 0) {
+        if ($globalDiscount > 0) {
             $orderData['fee_lines'] = [
                 [
                     'name' => "POS Discount ({$discountPercent}%)",
-                    'total' => strval(-$discount),  // WooCommerce expects string
+                    'total' => strval(-$globalDiscount),  // WooCommerce expects string
                     'tax_class' => '',
                     'tax_status' => 'none',
                     'total_tax' => '0'
@@ -368,8 +368,8 @@ class POSController extends BaseController {
             $db->query("
                 INSERT INTO pos_orders 
                 (order_number, user_id, customer_id, wc_order_id, order_status, payment_method, 
-                subtotal, discount_amount, tax_amount, total, order_date, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                subtotal, discount_amount, tax_amount, total, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
             ", [
                 $orderNumber,
                 Session::get('user_id'),
