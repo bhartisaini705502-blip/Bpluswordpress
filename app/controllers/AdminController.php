@@ -1353,4 +1353,16 @@ class AdminController extends BaseController {
             'title' => 'Business Intelligence'
         ]);
     }
+    
+    /**
+     * Receipt Customization
+     */
+    public function receiptSettings() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $this->view('admin/receipt-settings', [
+            'title' => 'Receipt Customization'
+        ]);
+    }
 }

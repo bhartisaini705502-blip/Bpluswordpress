@@ -85,6 +85,8 @@ $router->delete('/api/tax-rules/{id}', 'APIController@deleteTaxRule');
 $router->get('/api/settings/{key}', 'APIController@getSetting');
 $router->post('/api/settings/{key}', 'APIController@updateSetting');
 $router->get('/api/categories', 'APIController@getCategories');
+$router->get('/api/receipt-settings', 'APIController@getReceiptSettings');
+$router->post('/api/receipt-settings', 'APIController@updateReceiptSettings');
 
 // Admin routes
 $router->get('/admin', 'AdminController@index');
@@ -113,6 +115,7 @@ $router->get('/admin/whatsapp', 'AdminController@whatsapp');
 $router->get('/admin/automation', 'AdminController@automation');
 $router->get('/admin/discounts', 'AdminController@discounts');
 $router->get('/admin/payments', 'AdminController@payments');
+$router->get('/admin/receipt-settings', 'AdminController@receiptSettings');
 $router->get('/admin/bi-dashboard', 'AdminController@biDashboard');
 
 // Dispatch the request

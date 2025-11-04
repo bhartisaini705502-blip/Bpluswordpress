@@ -1170,4 +1170,89 @@ class APIController extends BaseController {
             $this->json(['success' => false, 'message' => 'Error fetching categories'], 500);
         }
     }
+    
+    /**
+     * Get receipt settings
+     */
+    public function getReceiptSettings() {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                SELECT setting_value 
+                FROM pos_settings 
+                WHERE setting_key = 'receipt_settings'
+            ");
+            
+            $result = $stmt->fetch();
+            $settings = [];
+            
+            if ($result && !empty($result['setting_value'])) {
+                $settings = json_decode($result['setting_value'], true) ?? [];
+            }
+            
+            $this->json([
+                'success' => true,
+                'settings' => $settings
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching receipt settings: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching receipt settings'], 500);
+        }
+    }
+    
+    /**
+     * Update receipt settings
+     */
+    public function updateReceiptSettings() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+            return;
+        }
+        
+        unset($input['csrf_token']);
+        
+        $db = Database::getInstance();
+        
+        try {
+            $settingsJson = json_encode($input);
+            
+            // Check if setting exists
+            $stmt = $db->query("
+                SELECT id FROM pos_settings 
+                WHERE setting_key = 'receipt_settings'
+            ");
+            $exists = $stmt->fetch();
+            
+            if ($exists) {
+                // Update existing
+                $db->query("
+                    UPDATE pos_settings
+                    SET setting_value = ?, updated_at = NOW()
+                    WHERE setting_key = 'receipt_settings'
+                ", [$settingsJson]);
+            } else {
+                // Insert new
+                $db->query("
+                    INSERT INTO pos_settings (setting_key, setting_value, setting_type, description)
+                    VALUES ('receipt_settings', ?, 'json', 'Receipt customization settings')
+                ", [$settingsJson]);
+            }
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Receipt settings updated successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error updating receipt settings: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error updating receipt settings'], 500);
+        }
+    }
 }
