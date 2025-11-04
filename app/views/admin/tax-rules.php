@@ -1,5 +1,4 @@
 <?php
-requireAuth();
 $title = 'Custom Tax Rules';
 include 'app/views/admin/_header.php';
 ?>
