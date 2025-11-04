@@ -22,6 +22,20 @@ class Router {
     }
     
     /**
+     * Add PUT route
+     */
+    public function put($path, $handler) {
+        $this->addRoute('PUT', $path, $handler);
+    }
+    
+    /**
+     * Add DELETE route
+     */
+    public function delete($path, $handler) {
+        $this->addRoute('DELETE', $path, $handler);
+    }
+    
+    /**
      * Add route
      */
     private function addRoute($method, $path, $handler) {

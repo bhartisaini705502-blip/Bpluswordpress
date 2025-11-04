@@ -248,7 +248,10 @@ class POSController extends BaseController {
             // Calculate tax per product (Tax-Inclusive - extract GST from MRP)
             $itemTax = 0;
             if ($taxStatus === 'taxable') {
-                $taxRate = $taxRates[$taxClass] ?? $taxRates['standard'];
+                // Get tax rate (custom tax rules or default tax class)
+                $defaultTaxRate = $taxRates[$taxClass] ?? $taxRates['standard'];
+                $taxRate = $this->getApplicableTaxRate($productId, $price, $defaultTaxRate);
+                
                 // MRP already includes tax, so we extract it using reverse calculation
                 $priceInclTax = $taxablePrice;
                 $basePrice = $priceInclTax / (1 + $taxRate);
@@ -687,6 +690,91 @@ class POSController extends BaseController {
         } catch (Exception $e) {
             error_log("Hold order error: " . $e->getMessage());
             $this->json(['success' => false, 'message' => 'Error holding order'], 500);
+        }
+    }
+    
+    /**
+     * Check if custom tax system is enabled
+     */
+    private function isCustomTaxEnabled() {
+        static $customTaxEnabled = null;
+        
+        if ($customTaxEnabled === null) {
+            $db = Database::getInstance();
+            try {
+                $stmt = $db->query("
+                    SELECT setting_value 
+                    FROM pos_settings 
+                    WHERE setting_key = 'custom_tax_enabled'
+                ");
+                $setting = $stmt->fetch();
+                $customTaxEnabled = ($setting && ($setting['setting_value'] === 'true' || $setting['setting_value'] === '1'));
+            } catch (Exception $e) {
+                error_log("Error checking custom tax setting: " . $e->getMessage());
+                $customTaxEnabled = false;
+            }
+        }
+        
+        return $customTaxEnabled;
+    }
+    
+    /**
+     * Get applicable tax rate for a product based on custom tax rules
+     */
+    private function getApplicableTaxRate($productId, $price, $defaultTaxRate = 0.18) {
+        // If custom tax is not enabled, return default tax rate
+        if (!$this->isCustomTaxEnabled()) {
+            return $defaultTaxRate;
+        }
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        try {
+            // Get product categories
+            $stmt = $db->query("
+                SELECT tt.term_id
+                FROM {$prefix}term_relationships tr
+                INNER JOIN {$prefix}term_taxonomy tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
+                WHERE tr.object_id = ? AND tt.taxonomy = 'product_cat'
+            ", [$productId]);
+            $productCategories = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+            
+            // Get all active tax rules ordered by priority
+            $stmt = $db->query("
+                SELECT * FROM pos_custom_tax_rules
+                WHERE is_active = true
+                ORDER BY priority DESC, id DESC
+            ");
+            $taxRules = $stmt->fetchAll();
+            
+            // Find first matching rule (highest priority wins)
+            foreach ($taxRules as $rule) {
+                // Check category-based rules
+                if ($rule['rule_type'] === 'category' && in_array($rule['category_id'], $productCategories)) {
+                    return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
+                }
+                
+                // Check price range-based rules
+                if ($rule['rule_type'] === 'price_range') {
+                    $minPrice = $rule['min_price'] ?? null;
+                    $maxPrice = $rule['max_price'] ?? null;
+                    
+                    $matchesMin = ($minPrice === null || $price >= floatval($minPrice));
+                    $matchesMax = ($maxPrice === null || $price <= floatval($maxPrice));
+                    
+                    if ($matchesMin && $matchesMax) {
+                        return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
+                    }
+                }
+            }
+            
+            // No rule matched, return default tax rate
+            return $defaultTaxRate;
+            
+        } catch (Exception $e) {
+            error_log("Error getting applicable tax rate: " . $e->getMessage());
+            return $defaultTaxRate;
         }
     }
 }
