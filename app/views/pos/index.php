@@ -1109,6 +1109,57 @@
         </div>
     </div>
 
+    <!-- New Customer Modal -->
+    <div class="modal fade" id="newCustomerModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user-plus"></i> Add New Customer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newCustomerForm">
+                        <div class="mb-3">
+                            <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="customerName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                            <input type="tel" class="form-control" id="customerMobile" pattern="[0-9]{10}" required>
+                            <small class="text-muted">10-digit mobile number</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email (Optional)</label>
+                            <input type="email" class="form-control" id="customerEmail">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address (Optional)</label>
+                            <textarea class="form-control" id="customerAddress" rows="2"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">City (Optional)</label>
+                                <input type="text" class="form-control" id="customerCity">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">PIN Code (Optional)</label>
+                                <input type="text" class="form-control" id="customerPincode" pattern="[0-9]{6}">
+                            </div>
+                        </div>
+                        <div id="customerFormError" class="alert alert-danger" style="display: none;"></div>
+                        <div id="customerFormSuccess" class="alert alert-success" style="display: none;"></div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveNewCustomer()">
+                        <i class="fas fa-save"></i> Save Customer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
@@ -2096,7 +2147,87 @@
 
         // Show add customer modal
         function showAddCustomerModal() {
-            alert('Add customer feature coming soon!');
+            $('#newCustomerForm')[0].reset();
+            $('#customerFormError').hide();
+            $('#customerFormSuccess').hide();
+            const modal = new bootstrap.Modal(document.getElementById('newCustomerModal'));
+            modal.show();
+        }
+
+        // Save new customer
+        function saveNewCustomer() {
+            const name = $('#customerName').val().trim();
+            const mobile = $('#customerMobile').val().trim();
+            const email = $('#customerEmail').val().trim();
+            const address = $('#customerAddress').val().trim();
+            const city = $('#customerCity').val().trim();
+            const pincode = $('#customerPincode').val().trim();
+
+            // Validation
+            if (!name || !mobile) {
+                $('#customerFormError').text('Name and Mobile are required').show();
+                return;
+            }
+
+            if (!/^\d{10}$/.test(mobile)) {
+                $('#customerFormError').text('Mobile must be 10 digits').show();
+                return;
+            }
+
+            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                $('#customerFormError').text('Invalid email format').show();
+                return;
+            }
+
+            $('#customerFormError').hide();
+
+            // Save customer via API
+            $.ajax({
+                url: '/api/customers/create',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    name: name,
+                    mobile: mobile,
+                    email: email,
+                    address: address,
+                    city: city,
+                    pincode: pincode,
+                    csrf_token: CSRF_TOKEN
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        $('#customerFormSuccess').text('Customer created successfully!').show();
+                        
+                        // Auto-select the new customer
+                        selectedCustomer = {
+                            id: response.customer.id,
+                            name: name,
+                            email: email,
+                            phone: mobile,
+                            mobile: mobile
+                        };
+                        
+                        // Update Select2
+                        const newOption = new Option(name, response.customer.id, true, true);
+                        $('#customerSelect').append(newOption).trigger('change');
+                        
+                        // Update display
+                        updateSelectedCustomerDisplay();
+                        
+                        // Close modal after 1 second
+                        setTimeout(function() {
+                            bootstrap.Modal.getInstance(document.getElementById('newCustomerModal')).hide();
+                        }, 1000);
+                    } else {
+                        $('#customerFormError').text(response.message || 'Error creating customer').show();
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.message || 'Error creating customer. Please try again.';
+                    $('#customerFormError').text(error).show();
+                }
+            });
         }
 
         // Show orders history modal

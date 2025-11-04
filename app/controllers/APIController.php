@@ -552,8 +552,15 @@ class APIController extends BaseController {
         
         $input = json_decode(file_get_contents('php://input'), true);
         
-        if (empty($input['first_name']) || empty($input['last_name']) || empty($input['mobile'])) {
-            $this->json(['success' => false, 'message' => 'First name, last name, and mobile are required'], 400);
+        // Support both "name" and separate "first_name/last_name"
+        if (!empty($input['name'])) {
+            $nameParts = explode(' ', trim($input['name']), 2);
+            $input['first_name'] = $nameParts[0];
+            $input['last_name'] = $nameParts[1] ?? '';
+        }
+        
+        if (empty($input['first_name']) || empty($input['mobile'])) {
+            $this->json(['success' => false, 'message' => 'Name and mobile are required'], 400);
         }
         
         $customerModel = new Customer();
@@ -566,10 +573,18 @@ class APIController extends BaseController {
         try {
             $customerId = $customerModel->createCustomer($input);
             
+            $customerData = [
+                'id' => $customerId,
+                'name' => trim(($input['first_name'] ?? '') . ' ' . ($input['last_name'] ?? '')),
+                'mobile' => $input['mobile'],
+                'email' => $input['email'] ?? ''
+            ];
+            
             $this->json([
                 'success' => true,
                 'message' => 'Customer created successfully',
-                'customer_id' => $customerId
+                'customer_id' => $customerId,  // Legacy format for backward compatibility
+                'customer' => $customerData     // New format for enhanced functionality
             ]);
         } catch (Exception $e) {
             error_log("Error creating customer: " . $e->getMessage());

@@ -48,18 +48,23 @@ require_once __DIR__ . '/_header.php';
 
     <div class="card shadow-sm">
         <div class="card-header bg-white border-bottom">
-            <div class="row align-items-center">
-                <div class="col-md-6">
+            <div class="row align-items-center g-2">
+                <div class="col-12 col-lg-3">
                     <h5 class="mb-0">Product Inventory</h5>
                 </div>
-                <div class="col-md-6 text-end">
-                    <div class="btn-group me-2">
-                        <button class="btn btn-sm btn-outline-secondary" onclick="filterStock('all')">All</button>
-                        <button class="btn btn-sm btn-outline-success" onclick="filterStock('instock')">In Stock</button>
-                        <button class="btn btn-sm btn-outline-warning" onclick="filterStock('low')">Low Stock</button>
-                        <button class="btn btn-sm btn-outline-danger" onclick="filterStock('outofstock')">Out of Stock</button>
+                <div class="col-12 col-lg-9">
+                    <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                        <button class="btn btn-sm btn-success" onclick="showAddProductModal()">
+                            <i class="fas fa-plus"></i> Add New Product
+                        </button>
+                        <div class="btn-group flex-wrap">
+                            <button class="btn btn-sm btn-outline-secondary active" onclick="filterStock('all')">All</button>
+                            <button class="btn btn-sm btn-outline-success" onclick="filterStock('instock')">In Stock</button>
+                            <button class="btn btn-sm btn-outline-warning" onclick="filterStock('low')">Low</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="filterStock('outofstock')">Out</button>
+                        </div>
+                        <input type="search" id="searchInventory" class="form-control form-control-sm" style="max-width: 200px;" placeholder="Search...">
                     </div>
-                    <input type="search" id="searchInventory" class="form-control form-control-sm d-inline-block" style="width: 200px;" placeholder="Search products...">
                 </div>
             </div>
         </div>
@@ -69,12 +74,12 @@ require_once __DIR__ . '/_header.php';
                     <thead class="table-light">
                         <tr>
                             <th>Product Name</th>
-                            <th>SKU</th>
+                            <th class="d-none d-md-table-cell">SKU</th>
                             <th>Price</th>
-                            <th>Stock Qty</th>
-                            <th>Low Stock Alert</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th>Stock</th>
+                            <th class="d-none d-lg-table-cell">Alert At</th>
+                            <th class="d-none d-sm-table-cell">Status</th>
+                            <th style="min-width: 140px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -102,30 +107,35 @@ require_once __DIR__ . '/_header.php';
                                     $statusText = 'In Stock';
                                 }
                                 ?>
-                                <tr data-status="<?php echo $stockStatus; ?>" data-low-stock="<?php echo ($stockQty <= $lowStockAmount) ? '1' : '0'; ?>">
+                                <tr data-status="<?php echo $stockStatus; ?>" data-low-stock="<?php echo ($stockQty <= $lowStockAmount) ? '1' : '0'; ?>" data-product-id="<?php echo $product['product_id']; ?>">
                                     <td>
                                         <strong><?php echo htmlspecialchars($product['product_name']); ?></strong>
+                                        <div class="d-sm-none">
+                                            <span class="badge bg-<?php echo $statusClass; ?>"><?php echo $statusText; ?></span>
+                                        </div>
                                     </td>
-                                    <td><?php echo htmlspecialchars($product['sku'] ?? 'N/A'); ?></td>
+                                    <td class="d-none d-md-table-cell"><?php echo htmlspecialchars($product['sku'] ?? 'N/A'); ?></td>
                                     <td>₹<?php echo number_format($product['regular_price'] ?? 0, 2); ?></td>
                                     <td>
                                         <span class="badge bg-<?php echo $statusClass; ?> bg-opacity-25 text-<?php echo $statusClass; ?>">
                                             <?php echo number_format($stockQty); ?>
                                         </span>
                                     </td>
-                                    <td><?php echo number_format($lowStockAmount); ?></td>
-                                    <td>
+                                    <td class="d-none d-lg-table-cell"><?php echo number_format($lowStockAmount); ?></td>
+                                    <td class="d-none d-sm-table-cell">
                                         <span class="badge bg-<?php echo $statusClass; ?>">
                                             <?php echo $statusText; ?>
                                         </span>
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary" onclick="adjustStock(<?php echo $product['product_id']; ?>, '<?php echo htmlspecialchars($product['product_name']); ?>', <?php echo $stockQty; ?>)">
-                                            Adjust
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-secondary" onclick="viewProduct(<?php echo $product['product_id']; ?>)">
-                                            View
-                                        </button>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-primary" onclick="adjustStock(<?php echo $product['product_id']; ?>, '<?php echo htmlspecialchars($product['product_name']); ?>', <?php echo $stockQty; ?>)" title="Adjust Stock">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-danger" onclick="deleteProduct(<?php echo $product['product_id']; ?>, '<?php echo htmlspecialchars($product['product_name']); ?>')" title="Delete Product">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -250,6 +260,37 @@ function saveStockAdjustment() {
 
 function viewProduct(productId) {
     alert(`View product details for Product ID: ${productId}\nNote: This would open the product details page.`);
+}
+
+function showAddProductModal() {
+    alert('Add Product functionality:\n\nTo add new products, please use your WooCommerce admin panel:\n\n1. Go to WooCommerce → Products → Add New\n2. The products will automatically sync to B-Plus POS\n3. You can then manage inventory and sales through this system\n\nFor local product creation without WooCommerce, this feature can be added in a future update.');
+}
+
+function deleteProduct(productId, productName) {
+    if (!confirm(`⚠️ Are you sure you want to delete "${productName}"?\n\nThis will:\n✗ Remove the product from inventory\n✗ Prevent future sales\n✗ Cannot be undone\n\nNote: This deletes from the WooCommerce database.`)) {
+        return;
+    }
+    
+    // Send delete request
+    fetch(`/api/products/${productId}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Product deleted successfully!');
+            // Remove the row from table
+            document.querySelector(`tr[data-product-id="${productId}"]`).remove();
+        } else {
+            alert('❌ Error deleting product: ' + (data.message || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        alert('❌ Error deleting product: ' + error.message);
+    });
 }
 </script>
 
