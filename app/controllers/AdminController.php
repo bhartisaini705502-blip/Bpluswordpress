@@ -1271,6 +1271,18 @@ class AdminController extends BaseController {
     }
     
     /**
+     * Tax Rules Management
+     */
+    public function taxRules() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $this->view('admin/tax-rules', [
+            'title' => 'Custom Tax Rules'
+        ]);
+    }
+    
+    /**
      * WhatsApp Notifications
      */
     public function whatsapp() {

@@ -853,4 +853,321 @@ class APIController extends BaseController {
             'data' => $stats
         ]);
     }
+    
+    /**
+     * Get all tax rules
+     */
+    public function getTaxRules() {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        try {
+            $stmt = $db->query("
+                SELECT 
+                    tr.*,
+                    t.name as category_name
+                FROM pos_custom_tax_rules tr
+                LEFT JOIN {$prefix}terms t ON tr.category_id = t.term_id
+                ORDER BY tr.priority DESC, tr.id DESC
+            ");
+            
+            $rules = $stmt->fetchAll();
+            
+            // Convert string booleans to actual booleans
+            foreach ($rules as &$rule) {
+                $rule['is_active'] = (bool) $rule['is_active'];
+            }
+            
+            $this->json([
+                'success' => true,
+                'rules' => $rules
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching tax rules: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching tax rules'], 500);
+        }
+    }
+    
+    /**
+     * Get single tax rule
+     */
+    public function getTaxRule($id) {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                SELECT * FROM pos_custom_tax_rules
+                WHERE id = ?
+            ", [$id]);
+            
+            $rule = $stmt->fetch();
+            
+            if (!$rule) {
+                $this->json(['success' => false, 'message' => 'Tax rule not found'], 404);
+                return;
+            }
+            
+            $rule['is_active'] = (bool) $rule['is_active'];
+            
+            $this->json([
+                'success' => true,
+                'rule' => $rule
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching tax rule: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching tax rule'], 500);
+        }
+    }
+    
+    /**
+     * Create new tax rule
+     */
+    public function createTaxRule() {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+            return;
+        }
+        
+        $db = Database::getInstance();
+        
+        // Validate required fields
+        if (empty($input['rule_name']) || empty($input['rule_type']) || !isset($input['tax_rate'])) {
+            $this->json(['success' => false, 'message' => 'Missing required fields'], 400);
+            return;
+        }
+        
+        try {
+            $stmt = $db->query("
+                INSERT INTO pos_custom_tax_rules 
+                (rule_name, rule_type, category_id, min_price, max_price, tax_rate, priority, is_active)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ", [
+                $input['rule_name'],
+                $input['rule_type'],
+                $input['category_id'] ?? null,
+                $input['min_price'] ?? null,
+                $input['max_price'] ?? null,
+                $input['tax_rate'],
+                $input['priority'] ?? 0,
+                $input['is_active'] ?? true
+            ]);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Tax rule created successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error creating tax rule: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error creating tax rule'], 500);
+        }
+    }
+    
+    /**
+     * Update tax rule
+     */
+    public function updateTaxRule($id) {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+            return;
+        }
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                UPDATE pos_custom_tax_rules
+                SET rule_name = ?, 
+                    rule_type = ?, 
+                    category_id = ?, 
+                    min_price = ?, 
+                    max_price = ?, 
+                    tax_rate = ?, 
+                    priority = ?, 
+                    is_active = ?,
+                    updated_at = NOW()
+                WHERE id = ?
+            ", [
+                $input['rule_name'],
+                $input['rule_type'],
+                $input['category_id'] ?? null,
+                $input['min_price'] ?? null,
+                $input['max_price'] ?? null,
+                $input['tax_rate'],
+                $input['priority'] ?? 0,
+                $input['is_active'] ?? true,
+                $id
+            ]);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Tax rule updated successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error updating tax rule: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error updating tax rule'], 500);
+        }
+    }
+    
+    /**
+     * Delete tax rule
+     */
+    public function deleteTaxRule($id) {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+            return;
+        }
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                DELETE FROM pos_custom_tax_rules
+                WHERE id = ?
+            ", [$id]);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Tax rule deleted successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error deleting tax rule: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error deleting tax rule'], 500);
+        }
+    }
+    
+    /**
+     * Get setting value
+     */
+    public function getSetting($key) {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        
+        try {
+            $stmt = $db->query("
+                SELECT setting_value, setting_type
+                FROM pos_settings
+                WHERE setting_key = ?
+            ", [$key]);
+            
+            $setting = $stmt->fetch();
+            
+            if (!$setting) {
+                $this->json(['success' => false, 'message' => 'Setting not found'], 404);
+                return;
+            }
+            
+            // Convert value based on type
+            $value = $setting['setting_value'];
+            if ($setting['setting_type'] === 'boolean') {
+                $value = $value === 'true' || $value === '1' || $value === 1;
+            } elseif ($setting['setting_type'] === 'number') {
+                $value = (float) $value;
+            }
+            
+            $this->json([
+                'success' => true,
+                'key' => $key,
+                'value' => $value,
+                'type' => $setting['setting_type']
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching setting: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching setting'], 500);
+        }
+    }
+    
+    /**
+     * Update setting value
+     */
+    public function updateSetting($key) {
+        $this->requireAuth();
+        $this->requirePermission('manage_system');
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? '';
+        if (!verifyCsrfToken($csrfToken)) {
+            $this->json(['success' => false, 'message' => 'Invalid CSRF token'], 403);
+            return;
+        }
+        
+        $db = Database::getInstance();
+        
+        // Convert value to string for storage
+        $value = $input['value'];
+        if (is_bool($value)) {
+            $value = $value ? 'true' : 'false';
+        }
+        
+        try {
+            $stmt = $db->query("
+                UPDATE pos_settings
+                SET setting_value = ?, updated_at = NOW()
+                WHERE setting_key = ?
+            ", [$value, $key]);
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Setting updated successfully'
+            ]);
+        } catch (Exception $e) {
+            error_log("Error updating setting: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error updating setting'], 500);
+        }
+    }
+    
+    /**
+     * Get all product categories from WooCommerce
+     */
+    public function getCategories() {
+        $this->requireAuth();
+        
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        try {
+            $stmt = $db->query("
+                SELECT DISTINCT
+                    t.term_id,
+                    t.name,
+                    t.slug,
+                    COUNT(tr.object_id) as product_count
+                FROM {$prefix}terms t
+                INNER JOIN {$prefix}term_taxonomy tt ON t.term_id = tt.term_id
+                LEFT JOIN {$prefix}term_relationships tr ON tt.term_taxonomy_id = tr.term_taxonomy_id
+                WHERE tt.taxonomy = 'product_cat'
+                GROUP BY t.term_id, t.name, t.slug
+                ORDER BY t.name ASC
+            ");
+            
+            $categories = $stmt->fetchAll();
+            
+            $this->json([
+                'success' => true,
+                'categories' => $categories
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching categories: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching categories'], 500);
+        }
+    }
 }

@@ -85,6 +85,7 @@
             <li><a href="/admin/loyalty"><i class="fas fa-gift"></i> Loyalty Program</a></li>
             
             <div class="sidebar-section-title">Compliance</div>
+            <li><a href="/admin/tax-rules"><i class="fas fa-percentage"></i> Tax Rules</a></li>
             <li><a href="/admin/gst-reports"><i class="fas fa-file-invoice"></i> GST Reports</a></li>
             <li><a href="/admin/e-invoice"><i class="fas fa-file-invoice-dollar"></i> E-Invoicing</a></li>
             

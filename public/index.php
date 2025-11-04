@@ -77,6 +77,14 @@ $router->get('/api/orders/held', 'APIController@getHeldOrders');
 $router->post('/api/orders/resume/{orderId}', 'APIController@resumeHeldOrder');
 $router->post('/api/orders/cancel/{orderId}', 'APIController@cancelHeldOrder');
 $router->get('/api/orders/my-orders', 'APIController@getMyOrders');
+$router->get('/api/tax-rules', 'APIController@getTaxRules');
+$router->get('/api/tax-rules/{id}', 'APIController@getTaxRule');
+$router->post('/api/tax-rules', 'APIController@createTaxRule');
+$router->put('/api/tax-rules/{id}', 'APIController@updateTaxRule');
+$router->delete('/api/tax-rules/{id}', 'APIController@deleteTaxRule');
+$router->get('/api/settings/{key}', 'APIController@getSetting');
+$router->post('/api/settings/{key}', 'APIController@updateSetting');
+$router->get('/api/categories', 'APIController@getCategories');
 
 // Admin routes
 $router->get('/admin', 'AdminController@index');
@@ -99,6 +107,7 @@ $router->get('/admin/loyalty', 'AdminController@loyalty');
 $router->get('/admin/sessions', 'AdminController@sessions');
 $router->get('/admin/stores', 'AdminController@stores');
 $router->get('/admin/sales-analytics', 'AdminController@salesAnalytics');
+$router->get('/admin/tax-rules', 'AdminController@taxRules');
 $router->get('/admin/gst-reports', 'AdminController@gstReports');
 $router->get('/admin/whatsapp', 'AdminController@whatsapp');
 $router->get('/admin/automation', 'AdminController@automation');
