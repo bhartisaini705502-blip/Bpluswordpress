@@ -305,14 +305,14 @@
         }
 
         .cart-header {
-            padding: 20px;
+            padding: 12px 16px;
             border-bottom: 2px solid #f0f0f0;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
         }
 
         .cart-header h2 {
-            font-size: 20px;
+            font-size: 16px;
             font-weight: 700;
             margin: 0;
             display: flex;
@@ -322,14 +322,14 @@
 
         .cart-badge {
             background: rgba(255,255,255,0.3);
-            padding: 4px 12px;
-            border-radius: 15px;
-            font-size: 14px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
         }
 
         /* Customer Info Section */
         .customer-info-box {
-            padding: 16px 20px;
+            padding: 10px 16px;
             background: #f8f9fa;
             border-bottom: 1px solid #e1e8ed;
         }
@@ -339,18 +339,19 @@
             align-items: center;
             justify-content: space-between;
             background: white;
-            padding: 10px 14px;
-            border-radius: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
             border: 1.5px solid #e1e8ed;
         }
 
         .customer-info-box .customer-name {
             font-weight: 600;
+            font-size: 13px;
             color: #2c3e50;
         }
 
         .customer-info-box .customer-email {
-            font-size: 12px;
+            font-size: 11px;
             color: #7f8c8d;
         }
 
@@ -358,7 +359,8 @@
         .cart-items {
             flex: 1;
             overflow-y: auto;
-            padding: 16px 20px;
+            padding: 12px 16px;
+            min-height: 0;
         }
 
         .cart-items::-webkit-scrollbar {
@@ -373,9 +375,9 @@
         .cart-item-enhanced {
             background: #f8f9fa;
             border: 1.5px solid #e9ecef;
-            border-radius: 10px;
-            padding: 10px;
-            margin-bottom: 12px;
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
             transition: all 0.2s;
         }
 
@@ -387,65 +389,80 @@
         .cart-item-header {
             display: flex;
             justify-content: space-between;
-            align-items: start;
-            margin-bottom: 4px;
+            align-items: center;
+            margin-bottom: 6px;
         }
 
         .cart-item-name {
             font-weight: 600;
-            font-size: 13px;
+            font-size: 12px;
             color: #2c3e50;
             flex: 1;
+            line-height: 1.3;
         }
 
         .cart-item-remove {
             color: #e74c3c;
             cursor: pointer;
-            font-size: 14px;
-            padding: 2px;
+            font-size: 16px;
+            padding: 2px 4px;
             transition: all 0.2s;
+            margin-left: 8px;
         }
 
         .cart-item-remove:hover {
             transform: scale(1.2);
         }
 
-        .cart-item-sku {
-            font-size: 10px;
-            color: #7f8c8d;
-            margin-bottom: 6px;
-        }
-
-        .cart-item-pricing {
+        /* Single Row Pricing Display */
+        .cart-item-pricing-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
             background: white;
-            padding: 6px 8px;
+            padding: 6px;
             border-radius: 6px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
+            font-size: 10px;
         }
 
-        .price-row {
-            display: flex;
-            justify-content: space-between;
+        .pricing-cell {
+            text-align: center;
+            padding: 2px;
+        }
+
+        .pricing-label {
+            display: block;
+            font-size: 9px;
+            color: #7f8c8d;
+            font-weight: 600;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+        }
+
+        .pricing-value {
+            display: block;
             font-size: 11px;
-            padding: 2px 0;
+            font-weight: 700;
             color: #2c3e50;
         }
 
-        .price-row.discount-row {
+        .pricing-cell.discount .pricing-value {
             color: #27ae60;
         }
 
-        .price-row.tax-row {
+        .pricing-cell.tax .pricing-value {
             color: #e67e22;
-            border-top: 1px dashed #e1e8ed;
-            margin-top: 2px;
-            padding-top: 4px;
+        }
+
+        .pricing-cell.total .pricing-value {
+            color: #667eea;
+            font-size: 12px;
         }
 
         .cart-item-controls {
             display: flex;
-            gap: 8px;
-            margin-bottom: 8px;
+            gap: 6px;
         }
 
         .quantity-section {
@@ -537,28 +554,16 @@
         /* Cart Footer */
         .cart-footer {
             border-top: 2px solid #f0f0f0;
-            padding: 12px 16px;
+            padding: 10px 16px;
             background: #fafafa;
-            max-height: 200px;
-            overflow-y: auto;
-            overflow-x: hidden;
-        }
-        
-        .cart-footer::-webkit-scrollbar {
-            width: 6px;
-        }
-        
-        .cart-footer::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 10px;
         }
 
         /* Row 1: Discount & Payment Method */
         .cart-row-1 {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 12px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
         .discount-section {
@@ -618,11 +623,11 @@
         .cart-totals-row {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-bottom: 12px;
+            gap: 6px;
+            margin-bottom: 8px;
             background: #f8f9fa;
-            padding: 12px 10px;
-            border-radius: 8px;
+            padding: 8px 6px;
+            border-radius: 6px;
             border: 1.5px solid #e1e8ed;
         }
 
@@ -665,17 +670,17 @@
         .cart-row-3 {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 12px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
         .checkout-btn-half {
-            padding: 12px;
+            padding: 10px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            border-radius: 8px;
-            font-size: 14px;
+            border-radius: 6px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.3s;
@@ -694,12 +699,12 @@
         }
 
         .split-btn-half {
-            padding: 12px;
+            padding: 10px;
             background: white;
             color: #667eea;
             border: 2px solid #667eea;
-            border-radius: 8px;
-            font-size: 14px;
+            border-radius: 6px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.3s;
@@ -1441,58 +1446,60 @@
                 // Tax is already included in price, so don't add it again
                 const itemTotal = (finalUnitPrice * item.quantity);
 
+                const totalDiscount = productDiscount + itemDiscount;
+                
                 const cartItem = $(`
                     <div class="cart-item-enhanced">
                         <div class="cart-item-header">
                             <div class="cart-item-name">${escapeHtml(item.name)}</div>
                             <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${id})"></i>
                         </div>
-                        <div class="cart-item-sku">SKU: ${escapeHtml(item.sku)}</div>
                         
-                        <div class="cart-item-pricing">
-                            <div class="price-row">
-                                <span>MRP:</span>
-                                <span>₹${formatPrice(mrp)}</span>
+                        <!-- Single Row Pricing: MRP, Discount, Tax, Sale Price, Total -->
+                        <div class="cart-item-pricing-row">
+                            <div class="pricing-cell">
+                                <span class="pricing-label">MRP</span>
+                                <span class="pricing-value">₹${formatPrice(mrp)}</span>
                             </div>
-                            ${productDiscount > 0 ? `
-                            <div class="price-row discount-row">
-                                <span>Product Discount:</span>
-                                <span>-₹${formatPrice(productDiscount)}</span>
+                            <div class="pricing-cell discount">
+                                <span class="pricing-label">Disc</span>
+                                <span class="pricing-value">-₹${formatPrice(totalDiscount)}</span>
                             </div>
-                            <div class="price-row">
-                                <span>Sale Price:</span>
-                                <span>₹${formatPrice(salePrice)}</span>
+                            <div class="pricing-cell tax">
+                                <span class="pricing-label">Tax</span>
+                                <span class="pricing-value">₹${formatPrice(taxAmount)}</span>
                             </div>
-                            ` : ''}
-                            <div class="price-row tax-row">
-                                <span>Tax (${taxPercent}%):</span>
-                                <span>₹${formatPrice(taxAmount)}</span>
+                            <div class="pricing-cell">
+                                <span class="pricing-label">Price</span>
+                                <span class="pricing-value">₹${formatPrice(finalUnitPrice)}</span>
+                            </div>
+                            <div class="pricing-cell total">
+                                <span class="pricing-label">Total</span>
+                                <span class="pricing-value">₹${formatPrice(itemTotal)}</span>
                             </div>
                         </div>
                         
+                        <!-- Compact Controls: Quantity and Extra Discount -->
                         <div class="cart-item-controls">
                             <div class="quantity-section">
-                                <label class="small">Qty:</label>
+                                <label>Qty</label>
                                 <div class="quantity-controls">
-                                    <button onclick="decreaseQuantity(${id})">−</button>
-                                    <span>${item.quantity}</span>
-                                    <button onclick="increaseQuantity(${id})">+</button>
+                                    <button class="qty-btn" onclick="decreaseQuantity(${id})">−</button>
+                                    <input type="number" class="qty-input" value="${item.quantity}" readonly>
+                                    <button class="qty-btn" onclick="increaseQuantity(${id})">+</button>
                                 </div>
                             </div>
-                            <div class="discount-section-item">
-                                <label class="small">Extra Disc (₹):</label>
+                            <div class="discount-section-item" style="flex: 1;">
+                                <label>Extra Disc (₹)</label>
                                 <input type="number" 
                                        class="item-discount-input" 
                                        value="${itemDiscount}" 
                                        min="0" 
                                        max="${salePrice}"
                                        onchange="updateItemDiscount(${id}, this.value)"
-                                       placeholder="0">
+                                       placeholder="0"
+                                       style="width: 100%; padding: 4px; border: 1.5px solid #e1e8ed; border-radius: 4px; font-size: 11px;">
                             </div>
-                        </div>
-                        
-                        <div class="cart-item-total">
-                            <strong>Total: ₹${formatPrice(itemTotal)}</strong>
                         </div>
                     </div>
                 `);
