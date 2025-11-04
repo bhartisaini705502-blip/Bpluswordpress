@@ -1041,6 +1041,18 @@ class AdminController extends BaseController {
             ],
             [
                 'id' => 13,
+                'category' => 'Tax & Compliance',
+                'name' => 'Custom Tax Rules',
+                'url' => '/admin/tax-rules',
+                'description' => 'Configure conditional taxes based on categories and price ranges',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-percentage'
+            ],
+            [
+                'id' => 14,
                 'category' => 'Multi-Store',
                 'name' => 'Multi-Store Management',
                 'url' => '/admin/multi-store',
@@ -1052,7 +1064,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-store'
             ],
             [
-                'id' => 14,
+                'id' => 15,
                 'category' => 'Communications',
                 'name' => 'WhatsApp Integration',
                 'url' => '/admin/whatsapp',
@@ -1064,7 +1076,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-whatsapp'
             ],
             [
-                'id' => 15,
+                'id' => 16,
                 'category' => 'Communications',
                 'name' => 'Email Integration',
                 'url' => '/admin/email-settings',
@@ -1076,7 +1088,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-envelope'
             ],
             [
-                'id' => 16,
+                'id' => 17,
                 'category' => 'Automation',
                 'name' => 'Workflow Automation',
                 'url' => '/admin/automation',
@@ -1088,7 +1100,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-robot'
             ],
             [
-                'id' => 17,
+                'id' => 18,
                 'category' => 'Promotions',
                 'name' => 'Discounts & Coupons',
                 'url' => '/admin/discounts',
@@ -1100,7 +1112,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-tags'
             ],
             [
-                'id' => 18,
+                'id' => 19,
                 'category' => 'Promotions',
                 'name' => 'Loyalty Programs',
                 'url' => '/admin/loyalty',
@@ -1112,7 +1124,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-gift'
             ],
             [
-                'id' => 19,
+                'id' => 20,
                 'category' => 'Configuration',
                 'name' => 'Payment Methods',
                 'url' => '/admin/payments',
@@ -1124,7 +1136,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-credit-card'
             ],
             [
-                'id' => 20,
+                'id' => 21,
                 'category' => 'Configuration',
                 'name' => 'Receipt Customization',
                 'url' => '/admin/receipt-settings',
@@ -1136,7 +1148,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-receipt'
             ],
             [
-                'id' => 21,
+                'id' => 22,
                 'category' => 'Configuration',
                 'name' => 'User Management',
                 'url' => '/admin/users',
@@ -1148,7 +1160,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-user-cog'
             ],
             [
-                'id' => 22,
+                'id' => 23,
                 'category' => 'Configuration',
                 'name' => 'System Settings',
                 'url' => '/admin/settings',
@@ -1160,7 +1172,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-cog'
             ],
             [
-                'id' => 23,
+                'id' => 24,
                 'category' => 'Integration',
                 'name' => 'WooCommerce Sync',
                 'url' => '/admin/sync',
@@ -1172,7 +1184,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-sync'
             ],
             [
-                'id' => 24,
+                'id' => 25,
                 'category' => 'Integration',
                 'name' => 'Offline Mode Settings',
                 'url' => '/admin/offline',
@@ -1184,7 +1196,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-wifi'
             ],
             [
-                'id' => 25,
+                'id' => 26,
                 'category' => 'System',
                 'name' => 'Audit Trail',
                 'url' => '/admin/audit-logs',
@@ -1196,7 +1208,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-history'
             ],
             [
-                'id' => 26,
+                'id' => 27,
                 'category' => 'System',
                 'name' => 'Database Management',
                 'url' => '/admin/database',
@@ -1208,7 +1220,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-database'
             ],
             [
-                'id' => 27,
+                'id' => 28,
                 'category' => 'System',
                 'name' => 'Export/Import',
                 'url' => '/admin/export',
@@ -1220,7 +1232,7 @@ class AdminController extends BaseController {
                 'icon' => 'fa-file-export'
             ],
             [
-                'id' => 28,
+                'id' => 29,
                 'category' => 'System',
                 'name' => 'Notifications Center',
                 'url' => '/admin/notifications',

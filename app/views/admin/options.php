@@ -7,7 +7,7 @@
                     <p class="text-muted">Complete list of all available features with role-based access control</p>
                 </div>
                 <div>
-                    <span class="badge bg-success fs-6">28 Total Features</span>
+                    <span class="badge bg-success fs-6">29 Total Features</span>
                 </div>
             </div>
         </div>
@@ -167,10 +167,10 @@
             <div class="alert alert-info">
                 <h6><i class="fas fa-lightbulb"></i> System Information</h6>
                 <ul class="mb-0">
-                    <li><strong>Total Features:</strong> 28 modules</li>
+                    <li><strong>Total Features:</strong> 29 modules</li>
                     <li><strong>Integration:</strong> Full WooCommerce integration via REST API and MySQL</li>
                     <li><strong>Technologies:</strong> PHP, MySQL, Bootstrap, JavaScript, IndexedDB</li>
-                    <li><strong>Special Features:</strong> AI Business Intelligence, WhatsApp Integration, Offline Mode, Workflow Automation</li>
+                    <li><strong>Special Features:</strong> AI Business Intelligence, WhatsApp Integration, Offline Mode, Workflow Automation, Custom Tax Rules</li>
                     <li><strong>Version:</strong> B-Plus POS v1.0.0</li>
                     <li><strong>Last Updated:</strong> <?php echo date('F d, Y'); ?></li>
                 </ul>
