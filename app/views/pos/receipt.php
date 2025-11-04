@@ -4,11 +4,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Receipt - <?php echo htmlspecialchars($order['order_number'] ?? $order['order_id']); ?></title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <style>
+        /* Print Styles - Thermal Printer Optimized */
         @media print {
-            body { margin: 0; }
-            .no-print { display: none; }
-            @page { margin: 0; }
+            body { 
+                margin: 0; 
+                padding: 0;
+                background: white;
+            }
+            .no-print { display: none !important; }
+            .receipt-container {
+                box-shadow: none;
+                margin: 0;
+                padding: 5mm;
+                background: white;
+            }
+            @page { 
+                margin: 0; 
+                size: 80mm auto; /* Auto height for continuous paper */
+            }
+            @page :first {
+                margin-top: 0;
+            }
+        }
+        
+        /* Thermal 58mm */
+        @media print and (max-width: 58mm) {
+            @page { size: 58mm auto; }
+            body { font-size: 9px; }
+            .receipt-container { max-width: 58mm; }
+            .store-name { font-size: 14px; }
+            .items-table { font-size: 8px; }
+        }
+        
+        /* Thermal 80mm */
+        @media print and (min-width: 58mm) and (max-width: 80mm) {
+            @page { size: 80mm auto; }
         }
         
         * {
@@ -267,8 +299,13 @@
                         
                         $taxRate = ($taxStatus === 'taxable') ? ($taxRates[$taxClass] ?? $taxRates['standard']) : 0;
                         $taxPercent = ($taxRate * 100);
-                        $itemTax = ($price - $itemDiscount) * $taxRate * $quantity;
-                        $itemTotal = (($price - $itemDiscount) * $quantity) + $itemTax;
+                        
+                        // Tax-Inclusive Calculation (GST already in MRP)
+                        $priceAfterDiscount = $price - $itemDiscount;
+                        $basePrice = $priceAfterDiscount / (1 + $taxRate);
+                        $itemTaxPerUnit = $priceAfterDiscount - $basePrice;
+                        $itemTax = $itemTaxPerUnit * $quantity;
+                        $itemTotal = $priceAfterDiscount * $quantity;
                         
                         // Group tax by rate
                         $taxKey = number_format($taxPercent, 0);
@@ -379,15 +416,58 @@
     
     <!-- Action Buttons -->
     <div class="action-buttons no-print">
-        <button onclick="window.print()">🖨️ Print Receipt</button>
-        <button onclick="emailReceipt()">📧 Email Receipt</button>
-        <button onclick="window.close()">✕ Close</button>
+        <button onclick="window.print()" style="background: #10b981;">🖨️ Print Receipt</button>
+        <button onclick="emailReceipt()" style="background: #3b82f6;">📧 Email Receipt</button>
+        <button onclick="downloadPDF()" style="background: #f59e0b;">📄 Save as PDF</button>
+        <button onclick="window.close()" style="background: #6b7280;">✕ Close</button>
+    </div>
+    
+    <!-- Print Settings Help -->
+    <div class="no-print" style="max-width: 80mm; margin: 20px auto; padding: 15px; background: #f0f9ff; border-radius: 8px; font-size: 12px;">
+        <strong>💡 Print Tips:</strong>
+        <ul style="margin: 10px 0; padding-left: 20px;">
+            <li><strong>Thermal Printer (58mm/80mm):</strong> Select your printer and use default settings</li>
+            <li><strong>Regular Printer (A4):</strong> Enable "Fit to page" in print settings</li>
+            <li><strong>Save as PDF:</strong> Click "Save as PDF" button and select "Save as PDF" in print dialog</li>
+            <li><strong>Shortcuts:</strong> Press Ctrl+P (Windows) or Cmd+P (Mac) to print, ESC to close</li>
+        </ul>
     </div>
     
     <script>
+        // Auto-print on load if requested
+        window.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const autoPrint = urlParams.get('auto_print');
+            
+            if (autoPrint === '1' || autoPrint === 'true') {
+                // Small delay to ensure page is fully rendered
+                setTimeout(function() {
+                    window.print();
+                }, 500);
+            }
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl+P or Cmd+P for print
+            if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+                e.preventDefault();
+                window.print();
+            }
+            // Escape to close
+            if (e.key === 'Escape') {
+                window.close();
+            }
+        });
+        
+        // Email receipt function
         function emailReceipt() {
             const email = prompt('Enter customer email address:');
-            if (email) {
+            if (email && validateEmail(email)) {
+                const button = event.target;
+                button.disabled = true;
+                button.textContent = '📧 Sending...';
+                
                 fetch('/pos/email-receipt', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
@@ -399,15 +479,37 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Receipt sent successfully!');
+                        alert('✅ Receipt sent successfully to ' + email);
                     } else {
-                        alert('Failed to send receipt: ' + data.message);
+                        alert('❌ Failed to send receipt: ' + data.message);
                     }
                 })
                 .catch(error => {
-                    alert('Error sending receipt');
+                    alert('❌ Error sending receipt. Please try again.');
+                })
+                .finally(() => {
+                    button.disabled = false;
+                    button.textContent = '📧 Email Receipt';
                 });
+            } else if (email) {
+                alert('Please enter a valid email address');
             }
+        }
+        
+        // Email validation
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+        
+        // Print with options
+        function printReceipt() {
+            window.print();
+        }
+        
+        // Download as PDF (using print dialog)
+        function downloadPDF() {
+            alert('Use your browser\'s Print dialog and select "Save as PDF" as the destination.');
+            window.print();
         }
     </script>
 </body>

@@ -1475,18 +1475,20 @@
                 data: JSON.stringify(orderData),
                 success: function(response) {
                     if (response.success) {
-                        alert('Order completed successfully! Order ID: ' + response.order_id);
+                        // Clear cart and reset
                         cart = {};
                         selectedDiscount = 0;
                         $('#discountPercent').val(0);
                         clearSelectedCustomer();
                         updateCartDisplay();
                         
-                        if (confirm('Print receipt?')) {
-                            window.open('/pos/receipt/' + response.order_id, '_blank');
-                        }
+                        // Show success message
+                        alert('✅ Order completed successfully! Order ID: ' + response.order_id);
+                        
+                        // Auto-print receipt (opens in new window with auto-print enabled)
+                        printReceipt(response.order_id, true);
                     } else {
-                        alert('Error: ' + response.message);
+                        alert('❌ Error: ' + response.message);
                     }
                 },
                 error: function() {
@@ -1686,18 +1688,20 @@
                         const modal = bootstrap.Modal.getInstance(modalElement);
                         if (modal) modal.hide();
                         
-                        alert('Order completed successfully! Order ID: ' + response.order_id);
+                        // Clear cart and reset
                         cart = {};
                         selectedDiscount = 0;
                         $('#discountPercent').val(0);
                         clearSelectedCustomer();
                         updateCartDisplay();
                         
-                        if (confirm('Print receipt?')) {
-                            window.open('/pos/receipt/' + response.order_id, '_blank');
-                        }
+                        // Show success message
+                        alert('✅ Order completed successfully! Order ID: ' + response.order_id);
+                        
+                        // Auto-print receipt
+                        printReceipt(response.order_id, true);
                     } else {
-                        alert('Error: ' + response.message);
+                        alert('❌ Error: ' + response.message);
                     }
                 },
                 error: function() {
@@ -1926,8 +1930,22 @@
         }
 
         // Print receipt
-        function printReceipt() {
-            alert('Print receipt feature coming soon!');
+        function printReceipt(orderId, autoPrint = false) {
+            if (!orderId) {
+                alert('No order ID provided');
+                return;
+            }
+            
+            // Open receipt in new window with auto-print parameter
+            const url = autoPrint 
+                ? `/pos/receipt/${orderId}?auto_print=1` 
+                : `/pos/receipt/${orderId}`;
+            
+            const receiptWindow = window.open(url, '_blank', 'width=400,height=600');
+            
+            if (!receiptWindow) {
+                alert('Please allow popups to print receipts');
+            }
         }
 
         // Show add customer modal
