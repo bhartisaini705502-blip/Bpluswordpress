@@ -988,12 +988,15 @@
             '': 0.18  // Default
         };
         
-        // Calculate tax for a product
+        // Calculate tax for a product (Tax-Inclusive - extract GST from MRP)
         function calculateProductTax(item) {
             if (item.tax_status !== 'taxable') return 0;
             const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
-            const basePrice = item.price - (item.item_discount || 0);
-            return basePrice * taxRate;
+            // MRP already includes tax, so we extract it using reverse calculation
+            const priceInclTax = item.price - (item.item_discount || 0);
+            const basePrice = priceInclTax / (1 + taxRate);
+            const taxAmount = priceInclTax - basePrice;
+            return taxAmount;
         }
 
         // Initialize POS
@@ -1297,7 +1300,8 @@
                 const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
                 const taxPercent = (taxRate * 100).toFixed(2);
                 const taxAmount = calculateProductTax(item) * item.quantity;
-                const itemTotal = (finalUnitPrice * item.quantity) + taxAmount;
+                // Tax is already included in price, so don't add it again
+                const itemTotal = (finalUnitPrice * item.quantity);
 
                 const cartItem = $(`
                     <div class="cart-item-enhanced">
@@ -1441,7 +1445,8 @@
             const netSubtotal = subtotal - totalItemDiscounts;
             const globalDiscountAmount = (netSubtotal * selectedDiscount) / 100;
             const totalDiscounts = globalDiscountAmount + totalItemDiscounts;
-            const total = subtotal - totalDiscounts + totalTax;
+            // Tax is already included in MRP, so don't add it again
+            const total = subtotal - totalDiscounts;
 
             $('#cartSubtotal').text('₹' + formatPrice(subtotal));
             $('#cartDiscount').text('₹' + formatPrice(totalDiscounts));
@@ -1517,7 +1522,8 @@
             
             const netSubtotal = subtotal - totalItemDiscounts;
             const globalDiscountAmount = (netSubtotal * selectedDiscount) / 100;
-            const total = netSubtotal - globalDiscountAmount + totalTax;
+            // Tax is already included in MRP, so don't add it again
+            const total = netSubtotal - globalDiscountAmount;
             
             // Reset split payments
             splitPayments = [];
@@ -1601,8 +1607,8 @@
             }
             const discountAmount = (subtotal * selectedDiscount) / 100;
             const afterDiscount = subtotal - discountAmount;
-            const tax = afterDiscount * TAX_RATE;
-            const orderTotal = afterDiscount + tax;
+            // Tax is already included in MRP, so don't add it again
+            const orderTotal = afterDiscount;
             
             // Calculate sum of split payments
             let splitTotal = 0;
@@ -1800,8 +1806,8 @@
                 
                 const discountAmount = (totalAmount * order.discount_percent) / 100;
                 const afterDiscount = totalAmount - discountAmount;
-                const tax = afterDiscount * TAX_RATE;
-                const total = afterDiscount + tax;
+                // Tax is already included in MRP, so don't add it again
+                const total = afterDiscount;
                 
                 const heldDate = new Date(order.held_at);
                 const timeAgo = getTimeAgo(heldDate);
