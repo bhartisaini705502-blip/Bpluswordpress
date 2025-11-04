@@ -553,38 +553,48 @@
             border-radius: 10px;
         }
 
+        /* Row 1: Discount & Payment Method */
+        .cart-row-1 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
         .discount-section {
-            margin-bottom: 10px;
+            margin-bottom: 0;
         }
         
         .cart-footer .form-label {
             margin-bottom: 4px !important;
-            font-size: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #555;
         }
 
         .discount-input-group {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
 
         .discount-input-group input {
             flex: 1;
-            padding: 8px 12px;
+            padding: 8px 10px;
             border: 1.5px solid #e1e8ed;
-            border-radius: 8px;
+            border-radius: 6px;
             font-size: 13px;
         }
 
         .discount-input-group button {
-            padding: 8px 16px;
+            padding: 8px 14px;
             background: #667eea;
             color: white;
             border: none;
-            border-radius: 8px;
+            border-radius: 6px;
             cursor: pointer;
             font-weight: 600;
             transition: all 0.2s;
-            font-size: 13px;
+            font-size: 12px;
         }
 
         .discount-input-group button:hover {
@@ -592,46 +602,122 @@
         }
 
         .payment-method-select {
-            margin-bottom: 10px;
+            margin-bottom: 0;
         }
 
         .payment-method-select select {
             width: 100%;
-            padding: 8px 12px;
+            padding: 8px 10px;
             border: 1.5px solid #e1e8ed;
-            border-radius: 8px;
+            border-radius: 6px;
             font-size: 13px;
             cursor: pointer;
         }
 
-        .cart-totals {
-            background: white;
-            padding: 10px 12px;
+        /* Row 2: Totals Row */
+        .cart-totals-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+            background: #f8f9fa;
+            padding: 12px 10px;
             border-radius: 8px;
-            margin-bottom: 10px;
             border: 1.5px solid #e1e8ed;
         }
 
-        .cart-total-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 5px 0;
-            font-size: 13px;
+        .total-item {
+            text-align: center;
         }
 
-        .cart-total-row.total {
-            border-top: 2px solid #e1e8ed;
-            padding-top: 8px;
-            margin-top: 5px;
-            font-size: 16px;
+        .total-label {
+            display: block;
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .total-value {
+            display: block;
+            font-size: 14px;
             font-weight: 700;
+            color: #2c3e50;
         }
 
-        .cart-total-amount {
+        .total-item.highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 6px;
+            padding: 4px;
+            color: white;
+        }
+
+        .total-item.highlight .total-label {
+            color: rgba(255,255,255,0.9);
+        }
+
+        .total-item.highlight .total-value {
+            color: white;
+            font-size: 16px;
+        }
+
+        /* Row 3: Payment Buttons */
+        .cart-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .checkout-btn-half {
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+        }
+
+        .checkout-btn-half:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102,126,234,0.4);
+        }
+
+        .checkout-btn-half:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .split-btn-half {
+            padding: 12px;
+            background: white;
             color: #667eea;
-            font-size: 18px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
         }
 
+        .split-btn-half:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .split-btn-half:disabled {
+            border-color: #ccc;
+            color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Old checkout-btn for compatibility */
         .checkout-btn {
             width: 100%;
             padding: 12px;
@@ -664,31 +750,34 @@
             margin-bottom: 0 !important;
         }
 
+        /* Row 4: Action Buttons */
         .action-buttons {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 6px;
-            margin-top: 8px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
         }
 
         .action-buttons button {
-            padding: 8px;
+            padding: 10px 8px;
             background: white;
             border: 1.5px solid #e1e8ed;
             border-radius: 8px;
             cursor: pointer;
             font-size: 12px;
+            font-weight: 600;
             transition: all 0.2s;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: 4px;
         }
 
         .action-buttons button:hover {
             background: #f8f9fa;
             border-color: #667eea;
             color: #667eea;
+            transform: translateY(-2px);
         }
 
         /* Customer option styling in dropdown */
@@ -848,55 +937,63 @@
             </div>
 
             <div class="cart-footer">
-                <div class="discount-section">
-                    <label class="form-label small mb-2"><i class="fas fa-percent"></i> Discount (%)</label>
-                    <div class="discount-input-group">
-                        <input type="number" 
-                               id="discountPercent" 
-                               placeholder="0" 
-                               min="0" 
-                               max="100" 
-                               value="0">
-                        <button onclick="applyDiscount()">Apply</button>
+                <!-- Row 1: Discount & Payment Method -->
+                <div class="cart-row-1">
+                    <div class="discount-section">
+                        <label class="form-label small mb-1"><i class="fas fa-percent"></i> Discount (%)</label>
+                        <div class="discount-input-group">
+                            <input type="number" 
+                                   id="discountPercent" 
+                                   placeholder="0" 
+                                   min="0" 
+                                   max="100" 
+                                   value="0">
+                            <button onclick="applyDiscount()">Apply</button>
+                        </div>
+                    </div>
+
+                    <div class="payment-method-select">
+                        <label class="form-label small mb-1"><i class="fas fa-credit-card"></i> Payment Method</label>
+                        <select id="paymentMethod">
+                            <option value="cash">💵 Cash</option>
+                            <option value="card">💳 Card</option>
+                            <option value="upi">📱 UPI</option>
+                        </select>
                     </div>
                 </div>
 
-                <div class="payment-method-select">
-                    <label class="form-label small mb-2"><i class="fas fa-credit-card"></i> Payment Method</label>
-                    <select id="paymentMethod">
-                        <option value="cash">💵 Cash</option>
-                        <option value="card">💳 Card</option>
-                        <option value="upi">📱 UPI</option>
-                    </select>
-                </div>
-
-                <div class="cart-totals">
-                    <div class="cart-total-row">
-                        <span>Subtotal:</span>
-                        <span id="cartSubtotal">₹0.00</span>
+                <!-- Row 2: Subtotal, Discount, Tax, Total -->
+                <div class="cart-totals-row">
+                    <div class="total-item">
+                        <span class="total-label">Subtotal</span>
+                        <span class="total-value" id="cartSubtotal">₹0.00</span>
                     </div>
-                    <div class="cart-total-row">
-                        <span>Discount:</span>
-                        <span id="cartDiscount">₹0.00</span>
+                    <div class="total-item">
+                        <span class="total-label">Discount</span>
+                        <span class="total-value" id="cartDiscount">₹0.00</span>
                     </div>
-                    <div class="cart-total-row">
-                        <span>Tax (18%):</span>
-                        <span id="cartTax">₹0.00</span>
+                    <div class="total-item">
+                        <span class="total-label">Tax</span>
+                        <span class="total-value" id="cartTax">₹0.00</span>
                     </div>
-                    <div class="cart-total-row total">
-                        <span>Total:</span>
-                        <span class="cart-total-amount" id="cartTotal">₹0.00</span>
+                    <div class="total-item highlight">
+                        <span class="total-label">Total</span>
+                        <span class="total-value" id="cartTotal">₹0.00</span>
                     </div>
                 </div>
 
-                <button class="checkout-btn" id="checkoutBtn" disabled onclick="processCheckout()">
-                    <i class="fas fa-check-circle"></i> Process Payment
-                </button>
+                <!-- Row 3: Process Payment & Split Payment -->
+                <div class="cart-row-3">
+                    <button class="checkout-btn-half" id="checkoutBtn" disabled onclick="processCheckout()">
+                        <i class="fas fa-check-circle"></i> Process Payment
+                    </button>
 
-                <button class="btn btn-outline-primary w-100 mb-2" id="splitPaymentBtn" disabled onclick="showSplitPayment()">
-                    <i class="fas fa-money-bill-wave"></i> Split Payment
-                </button>
+                    <button class="split-btn-half" id="splitPaymentBtn" disabled onclick="showSplitPayment()">
+                        <i class="fas fa-money-bill-wave"></i> Split Payment
+                    </button>
+                </div>
 
+                <!-- Row 4: Action Buttons -->
                 <div class="action-buttons">
                     <button onclick="holdOrder()">
                         <i class="fas fa-pause"></i> Hold
