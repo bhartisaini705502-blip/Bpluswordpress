@@ -1,6 +1,6 @@
 <?php
 $title = 'Custom Tax Rules';
-include 'app/views/admin/_header.php';
+include __DIR__ . '/_header.php';
 ?>
 
 <div class="admin-content">
@@ -455,4 +455,4 @@ function escapeHtml(text) {
 }
 </script>
 
-<?php include 'app/views/admin/_footer.php'; ?>
+<?php include __DIR__ . '/_footer.php'; ?>

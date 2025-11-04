@@ -486,7 +486,8 @@ class POSController extends BaseController {
         
         $orderItems = $orderModel->getOrderItems($orderId);
         
-        $this->view('pos/receipt', [
+        // Use partial to render without sidebar/layout
+        $this->partial('pos/receipt', [
             'title' => 'Receipt - Order #' . $orderId,
             'order' => $order,
             'items' => $orderItems,

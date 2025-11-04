@@ -1,6 +1,6 @@
 <?php
 $title = 'Receipt Customization';
-include 'app/views/admin/_header.php';
+include __DIR__ . '/_header.php';
 ?>
 
 <div class="admin-content">
@@ -258,4 +258,4 @@ function updatePreview() {
 }
 </script>
 
-<?php include 'app/views/admin/_footer.php'; ?>
+<?php include __DIR__ . '/_footer.php'; ?>

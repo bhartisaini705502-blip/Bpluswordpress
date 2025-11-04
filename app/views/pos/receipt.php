@@ -286,19 +286,39 @@
                     foreach ($items as $item): 
                         $quantity = (int)($item['quantity'] ?? 1);
                         
-                        // Use actual order data from WooCommerce only
+                        // Get MRP and pricing info
+                        $regularPrice = (float)($item['regular_price'] ?? 0);
+                        
+                        // Use actual order data from WooCommerce
+                        // line_subtotal = price before discount (excl tax)
+                        // line_total = price after discount (excl tax)
+                        // tax_amount = tax on discounted price
                         $itemTax = (float)($item['tax_amount'] ?? 0);
                         $lineSubtotal = (float)($item['line_subtotal'] ?? 0);
                         $lineTotal = (float)($item['total'] ?? 0);
                         
-                        // Calculate unit price from order data
-                        $price = ($quantity > 0) ? ($lineSubtotal / $quantity) : 0;
-                        $itemTotal = $lineTotal;
+                        // Calculate selling price per unit (before coupon discount)
+                        $unitPrice = ($quantity > 0) ? ($lineSubtotal / $quantity) : 0;
+                        
+                        // Determine MRP - use regular_price if available
+                        $mrp = $regularPrice > 0 ? $regularPrice : $unitPrice;
+                        
+                        // Calculate MRP discount (MRP - selling price)
+                        $mrpDiscount = ($mrp - $unitPrice) * $quantity;
+                        
+                        // Calculate coupon/cart discount (line_subtotal - line_total)
+                        $couponDiscount = $lineSubtotal - $lineTotal;
+                        
+                        // Total discount shown
+                        $totalDiscount = $mrpDiscount + $couponDiscount;
+                        
+                        // Final price (line_total after discount + tax)
+                        $finalPrice = $lineTotal + $itemTax;
                         
                         // Calculate actual tax percentage from WooCommerce line data
-                        if ($itemTax > 0 && $lineSubtotal > 0) {
-                            // Tax percentage = (line_tax / line_subtotal) * 100
-                            $taxPercent = ($itemTax / $lineSubtotal) * 100;
+                        // Use line_total (after discount) as the tax base, not line_subtotal
+                        if ($itemTax > 0 && $lineTotal > 0) {
+                            $taxPercent = ($itemTax / $lineTotal) * 100;
                         } else {
                             $taxPercent = 0;
                         }
@@ -314,14 +334,19 @@
                     <td>
                         <div class="item-name"><?php echo htmlspecialchars($item['product_name'] ?? $item['name']); ?></div>
                         <div class="item-details">
-                            <?php if ($itemTax > 0): ?>
-                                Tax @ <?php echo number_format($taxPercent, 2); ?>%: ₹<?php echo number_format($itemTax, 2); ?>
+                            MRP: ₹<?php echo number_format($mrp, 2); ?> × <?php echo $quantity; ?><br>
+                            <?php if ($totalDiscount > 0): ?>
+                                Discount: ₹<?php echo number_format($totalDiscount, 2); ?><br>
                             <?php endif; ?>
+                            <?php if ($itemTax > 0): ?>
+                                Tax @ <?php echo number_format($taxPercent, 2); ?>%: ₹<?php echo number_format($itemTax, 2); ?><br>
+                            <?php endif; ?>
+                            Final: ₹<?php echo number_format($finalPrice, 2); ?>
                         </div>
                     </td>
                     <td class="text-right"><?php echo $quantity; ?></td>
-                    <td class="text-right">₹<?php echo number_format($price, 2); ?></td>
-                    <td class="text-right">₹<?php echo number_format($itemTotal, 2); ?></td>
+                    <td class="text-right">₹<?php echo number_format($unitPrice, 2); ?></td>
+                    <td class="text-right">₹<?php echo number_format($finalPrice, 2); ?></td>
                 </tr>
                 <?php 
                     endforeach; 
