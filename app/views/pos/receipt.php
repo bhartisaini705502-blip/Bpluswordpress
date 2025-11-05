@@ -433,6 +433,7 @@
     <!-- Action Buttons -->
     <div class="action-buttons no-print">
         <button onclick="window.print()" style="background: #10b981;">🖨️ Print Receipt</button>
+        <button onclick="shareWhatsApp()" style="background: #25d366;">📱 Share on WhatsApp</button>
         <button onclick="emailReceipt()" style="background: #3b82f6;">📧 Email Receipt</button>
         <button onclick="downloadPDF()" style="background: #f59e0b;">📄 Save as PDF</button>
         <button onclick="window.close()" style="background: #6b7280;">✕ Close</button>
@@ -475,6 +476,67 @@
                 window.close();
             }
         });
+        
+        // Share receipt via WhatsApp
+        function shareWhatsApp() {
+            const phone = prompt('Enter customer WhatsApp number (with country code, e.g., 919876543210):');
+            if (!phone) return;
+            
+            // Remove any non-digit characters
+            const cleanPhone = phone.replace(/\D/g, '');
+            
+            if (cleanPhone.length < 10) {
+                alert('Please enter a valid phone number');
+                return;
+            }
+            
+            // Create receipt message
+            const orderNumber = '<?php echo htmlspecialchars($order['order_number'] ?? $order['order_id']); ?>';
+            const orderDate = '<?php echo date('d-M-Y h:i A', strtotime($order['order_date'] ?? 'now')); ?>';
+            const storeName = '<?php echo addslashes($settings['store_name'] ?? $config['app']['name'] ?? 'B-Plus POS'); ?>';
+            const total = '<?php echo number_format($order['total'], 2); ?>';
+            const customerName = '<?php echo addslashes($order['customer_name'] ?? ''); ?>';
+            
+            let message = `*${storeName}*\n`;
+            message += `Invoice/Receipt\n\n`;
+            message += `📄 Receipt #: *${orderNumber}*\n`;
+            message += `📅 Date: ${orderDate}\n`;
+            if (customerName) {
+                message += `👤 Customer: ${customerName}\n`;
+            }
+            message += `\n*Items Purchased:*\n`;
+            
+            <?php if (!empty($items)): 
+                foreach ($items as $index => $item): 
+                    $quantity = (int)($item['quantity'] ?? 1);
+                    $itemTax = (float)($item['tax_amount'] ?? 0);
+                    $lineTotal = (float)($item['total'] ?? 0);
+                    $finalPrice = $lineTotal + $itemTax;
+            ?>
+            message += `${<?php echo $index + 1; ?>}. <?php echo addslashes($item['product_name'] ?? $item['name']); ?>\n`;
+            message += `   Qty: <?php echo $quantity; ?> × ₹<?php echo number_format($finalPrice / $quantity, 2); ?> = ₹<?php echo number_format($finalPrice, 2); ?>\n`;
+            <?php endforeach; endif; ?>
+            
+            message += `\n*Summary:*\n`;
+            message += `Subtotal: ₹<?php echo number_format($order['subtotal'] ?? $order['total'], 2); ?>\n`;
+            <?php if (($order['discount_amount'] ?? 0) > 0): ?>
+            message += `Discount: -₹<?php echo number_format($order['discount_amount'], 2); ?>\n`;
+            <?php endif; ?>
+            message += `Tax: ₹<?php echo number_format($order['tax_amount'] ?? $order['tax'] ?? 0, 2); ?>\n`;
+            message += `*TOTAL: ₹${total}*\n\n`;
+            message += `Payment: <?php echo strtoupper(htmlspecialchars($order['payment_method'] ?? 'CASH')); ?>\n\n`;
+            message += `Thank you for your business! 🙏\n`;
+            message += `Powered by B-Plus POS`;
+            
+            // Encode message for URL
+            const encodedMessage = encodeURIComponent(message);
+            
+            // Create WhatsApp URL
+            const whatsappURL = `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
+            
+            // Open WhatsApp
+            window.open(whatsappURL, '_blank');
+        }
         
         // Email receipt function
         function emailReceipt() {

@@ -1202,23 +1202,27 @@
             setupCategoryFilters();
         });
 
-        // Initialize Select2 for customer search
+        // Initialize Select2 for customer search with optimizations
         function initializeCustomerSelect() {
             $('#customerSelect').select2({
                 theme: 'bootstrap-5',
                 placeholder: 'Select or search customer...',
                 allowClear: true,
+                minimumInputLength: 2,
                 ajax: {
                     url: '/api/customers',
                     dataType: 'json',
-                    delay: 250,
+                    delay: 400,
+                    cache: true,
                     data: function (params) {
                         return {
                             search: params.term || '',
-                            limit: 50
+                            limit: 30,
+                            page: params.page || 1
                         };
                     },
-                    processResults: function (data) {
+                    processResults: function (data, params) {
+                        params.page = params.page || 1;
                         if (!data || !data.customers) {
                             console.error('Invalid customer data format:', data);
                             return { results: [] };
