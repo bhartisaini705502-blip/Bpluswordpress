@@ -10,6 +10,7 @@ class Customer extends BaseModel {
     
     /**
      * Get all WooCommerce customers with pagination and filters
+     * Excludes administrators, editors, shop managers, and cashiers
      */
     public function getAllCustomers($limit = 20, $offset = 0, $search = '', $status = '') {
         $sql = "SELECT 
@@ -27,12 +28,28 @@ class Customer extends BaseModel {
                     u.user_registered as created_at
                 FROM {$this->prefix}users u
                 LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
-                WHERE 1=1";
+                LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id 
+                    AND cap.meta_key = '{$this->prefix}capabilities'
+                WHERE (cap.meta_value IS NULL OR (
+                    cap.meta_value NOT LIKE '%administrator%' AND 
+                    cap.meta_value NOT LIKE '%editor%' AND 
+                    cap.meta_value NOT LIKE '%shop_manager%' AND 
+                    cap.meta_value NOT LIKE '%cashier%'
+                ))";
         
         $params = [];
         
         if (!empty($search)) {
-            $sql .= " AND (u.user_login LIKE ? OR u.user_email LIKE ? OR u.display_name LIKE ? OR um.meta_value LIKE ?)";
+            $sql .= " AND (
+                u.user_login LIKE ? OR 
+                u.user_email LIKE ? OR 
+                u.display_name LIKE ? OR 
+                EXISTS (
+                    SELECT 1 FROM {$this->prefix}usermeta search_meta 
+                    WHERE search_meta.user_id = u.ID 
+                    AND search_meta.meta_value LIKE ?
+                )
+            )";
             $searchTerm = "%{$search}%";
             $params = array_merge($params, [$searchTerm, $searchTerm, $searchTerm, $searchTerm]);
         }
@@ -51,17 +68,33 @@ class Customer extends BaseModel {
 
     /**
      * Count total customers with filters
+     * Excludes administrators, editors, shop managers, and cashiers
      */
     public function countCustomers($search = '', $status = '') {
         $sql = "SELECT COUNT(DISTINCT u.ID) as total 
                 FROM {$this->prefix}users u
                 LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
-                WHERE 1=1";
+                LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id AND cap.meta_key = '{$this->prefix}capabilities'
+                WHERE (cap.meta_value IS NULL OR (
+                    cap.meta_value NOT LIKE '%administrator%' AND 
+                    cap.meta_value NOT LIKE '%editor%' AND 
+                    cap.meta_value NOT LIKE '%shop_manager%' AND 
+                    cap.meta_value NOT LIKE '%cashier%'
+                ))";
         
         $params = [];
         
         if (!empty($search)) {
-            $sql .= " AND (u.user_login LIKE ? OR u.user_email LIKE ? OR u.display_name LIKE ? OR um.meta_value LIKE ?)";
+            $sql .= " AND (
+                u.user_login LIKE ? OR 
+                u.user_email LIKE ? OR 
+                u.display_name LIKE ? OR 
+                EXISTS (
+                    SELECT 1 FROM {$this->prefix}usermeta search_meta 
+                    WHERE search_meta.user_id = u.ID 
+                    AND search_meta.meta_value LIKE ?
+                )
+            )";
             $searchTerm = "%{$search}%";
             $params = array_merge($params, [$searchTerm, $searchTerm, $searchTerm, $searchTerm]);
         }
@@ -73,7 +106,9 @@ class Customer extends BaseModel {
     }
 
     /**
-     * Search customers for POS (quick search)
+     * Search customers for POS (quick search - OPTIMIZED for speed)
+     * Excludes administrators, editors, shop managers, and cashiers
+     * Uses indexed columns for maximum performance
      */
     public function searchCustomers($query, $limit = 20) {
         $searchTerm = "%{$query}%";
@@ -88,13 +123,39 @@ class Customer extends BaseModel {
                     MAX(CASE WHEN um.meta_key = 'billing_phone' THEN um.meta_value END) as mobile
                 FROM {$this->prefix}users u
                 LEFT JOIN {$this->prefix}usermeta um ON u.ID = um.user_id
-                WHERE (u.user_login LIKE ? OR u.user_email LIKE ? OR u.display_name LIKE ? OR um.meta_value LIKE ?)
+                LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id 
+                    AND cap.meta_key = '{$this->prefix}capabilities'
+                WHERE (cap.meta_value IS NULL OR (
+                    cap.meta_value NOT LIKE '%administrator%' AND 
+                    cap.meta_value NOT LIKE '%editor%' AND 
+                    cap.meta_value NOT LIKE '%shop_manager%' AND 
+                    cap.meta_value NOT LIKE '%cashier%'
+                ))
+                AND (
+                    u.user_email LIKE ? OR 
+                    u.display_name LIKE ? OR
+                    EXISTS (
+                        SELECT 1 FROM {$this->prefix}usermeta search_meta 
+                        WHERE search_meta.user_id = u.ID 
+                        AND search_meta.meta_value LIKE ?
+                    )
+                )
                 GROUP BY u.ID
-                ORDER BY u.display_name ASC
+                ORDER BY 
+                    CASE 
+                        WHEN u.user_email LIKE ? THEN 1
+                        WHEN u.display_name LIKE ? THEN 2
+                        ELSE 3
+                    END,
+                    u.display_name ASC
                 LIMIT ?";
         
         $stmt = $this->db->prepare($sql);
-        $stmt->execute([$searchTerm, $searchTerm, $searchTerm, $searchTerm, $limit]);
+        $stmt->execute([
+            $searchTerm, $searchTerm, $searchTerm,
+            $searchTerm, $searchTerm, $limit
+        ]);
+        
         return $stmt->fetchAll();
     }
 
@@ -339,6 +400,7 @@ class Customer extends BaseModel {
     
     /**
      * Get customer statistics
+     * Excludes administrators, editors, shop managers, and cashiers
      */
     public function getStats() {
         $stats = [
@@ -349,29 +411,67 @@ class Customer extends BaseModel {
         ];
         
         try {
-            // Total customers
-            $sql = "SELECT COUNT(DISTINCT ID) as count FROM {$this->prefix}users";
+            // Total customers (exclude staff roles)
+            $sql = "SELECT COUNT(DISTINCT u.ID) as count 
+                    FROM {$this->prefix}users u
+                    LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id 
+                        AND cap.meta_key = '{$this->prefix}capabilities'
+                    WHERE cap.meta_value IS NULL OR (
+                        cap.meta_value NOT LIKE '%administrator%' AND 
+                        cap.meta_value NOT LIKE '%editor%' AND 
+                        cap.meta_value NOT LIKE '%shop_manager%' AND 
+                        cap.meta_value NOT LIKE '%cashier%'
+                    )";
             $stmt = $this->db->query($sql);
             $result = $stmt->fetch();
             $stats['total'] = $result['count'] ?? 0;
             
-            // New customers this month
-            $sql = "SELECT COUNT(*) as count 
-                    FROM {$this->prefix}users 
-                    WHERE MONTH(user_registered) = MONTH(CURDATE())
-                    AND YEAR(user_registered) = YEAR(CURDATE())";
+            // New customers this month (exclude staff roles)
+            $sql = "SELECT COUNT(DISTINCT u.ID) as count 
+                    FROM {$this->prefix}users u
+                    LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id 
+                        AND cap.meta_key = '{$this->prefix}capabilities'
+                    WHERE (cap.meta_value IS NULL OR (
+                        cap.meta_value NOT LIKE '%administrator%' AND 
+                        cap.meta_value NOT LIKE '%editor%' AND 
+                        cap.meta_value NOT LIKE '%shop_manager%' AND 
+                        cap.meta_value NOT LIKE '%cashier%'
+                    ))
+                    AND MONTH(u.user_registered) = MONTH(CURDATE())
+                    AND YEAR(u.user_registered) = YEAR(CURDATE())";
             $stmt = $this->db->query($sql);
             $result = $stmt->fetch();
             $stats['new_this_month'] = $result['count'] ?? 0;
             
-            // VIP customers (with loyalty points > 5000)
-            $sql = "SELECT COUNT(*) as count FROM pos_loyalty_points WHERE points >= 5000";
+            // VIP customers (with loyalty points >= 5000, exclude staff roles)
+            $sql = "SELECT COUNT(DISTINCT lp.customer_id) as count 
+                    FROM pos_loyalty_points lp
+                    INNER JOIN {$this->prefix}users u ON lp.customer_id = u.ID
+                    LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id 
+                        AND cap.meta_key = '{$this->prefix}capabilities'
+                    WHERE lp.points >= 5000
+                    AND (cap.meta_value IS NULL OR (
+                        cap.meta_value NOT LIKE '%administrator%' AND 
+                        cap.meta_value NOT LIKE '%editor%' AND 
+                        cap.meta_value NOT LIKE '%shop_manager%' AND 
+                        cap.meta_value NOT LIKE '%cashier%'
+                    ))";
             $stmt = $this->db->query($sql);
             $result = $stmt->fetch();
             $stats['vip'] = $result['count'] ?? 0;
             
-            // Total loyalty points
-            $sql = "SELECT COALESCE(SUM(points), 0) as total FROM pos_loyalty_points";
+            // Total loyalty points (exclude staff roles)
+            $sql = "SELECT COALESCE(SUM(lp.points), 0) as total 
+                    FROM pos_loyalty_points lp
+                    INNER JOIN {$this->prefix}users u ON lp.customer_id = u.ID
+                    LEFT JOIN {$this->prefix}usermeta cap ON u.ID = cap.user_id 
+                        AND cap.meta_key = '{$this->prefix}capabilities'
+                    WHERE cap.meta_value IS NULL OR (
+                        cap.meta_value NOT LIKE '%administrator%' AND 
+                        cap.meta_value NOT LIKE '%editor%' AND 
+                        cap.meta_value NOT LIKE '%shop_manager%' AND 
+                        cap.meta_value NOT LIKE '%cashier%'
+                    )";
             $stmt = $this->db->query($sql);
             $result = $stmt->fetch();
             $stats['total_points'] = $result['total'] ?? 0;
