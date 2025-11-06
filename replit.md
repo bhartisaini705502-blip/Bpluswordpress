@@ -81,6 +81,50 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 
 ## Recent Changes
 
+### November 6, 2025: **WordPress Users Integration Complete** - Customer Management Rebuilt
+
+**Customer Management System Fully Rebuilt ✓**
+- Complete migration to WordPress wp_users and wp_usermeta tables
+- ALL customers now use WordPress user accounts exclusively
+- Staff role filtering (administrator, editor, shop_manager, cashier) excluded from all customer queries
+- Advanced search with EXISTS subquery pattern for metadata preservation
+- Dedicated capabilities JOIN for accurate role filtering
+- Optimized queries maintaining all billing metadata during searches
+
+**Customer Model Methods:**
+1. `getAllCustomers()` - List all customers with pagination, preserves all billing data during search
+2. `countCustomers()` - Accurate customer count excluding staff roles
+3. `searchCustomers()` - POS-optimized quick search with speed enhancements
+4. `getStats()` - Dashboard statistics (Total, New This Month, VIP, Loyalty Points)
+5. `createCustomer()` - Creates WordPress users with 'customer' role
+6. `updateCustomer()` - Updates WordPress user meta (billing fields)
+7. `deleteCustomer()` - Removes from WordPress tables
+
+**Customers Admin Page (/admin/customers) ✓**
+- Fully responsive design (mobile/tablet/desktop optimized)
+- Complete CRUD operations via AJAX
+- Real-time search with Enter key support
+- Dynamic pagination system
+- Accurate statistics dashboard
+- Form validation and error handling
+- Empty states and loading indicators
+- Bootstrap 5 responsive grid layout
+
+**Query Architecture:**
+- EXISTS subqueries for search filtering (preserves metadata)
+- Dedicated LEFT JOIN for capabilities (accurate role filtering)
+- GROUP BY for metadata aggregation (all billing fields)
+- Optimized performance with minimal database queries
+
+**System Guarantees:**
+1. NO staff users in customer lists, searches, or statistics - EVER
+2. ALL billing metadata preserved during searches (address, city, state, pincode)
+3. Role filtering works correctly regardless of search terms
+4. New customers created with 'customer' role in WordPress
+5. Backward API compatibility maintained
+
+---
+
 ### November 1, 2025: **Enterprise Features Complete** - 8 Major Admin Modules Implemented
 
 **Cashier Sessions Module (/admin/sessions) ✓**
