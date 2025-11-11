@@ -411,7 +411,54 @@ class APIController extends BaseController {
     }
     
     /**
-     * Get all customers with pagination and filters
+     * Fast customer search for POS (OPTIMIZED)
+     * Uses searchCustomers() method - no additional queries per customer
+     */
+    public function customerSearch() {
+        $this->requireAuth();
+        
+        $search = sanitize(getGet('search', ''));
+        $limit = (int) getGet('limit', 30);
+        
+        $customerModel = new Customer();
+        
+        // Use optimized searchCustomers method for POS
+        $customers = $customerModel->searchCustomers($search, $limit);
+        
+        // Format customers for Select2 compatibility
+        $formattedCustomers = [];
+        foreach ($customers as $customer) {
+            $name = $customer['display_name'] ?? $customer['name'] ?? 'Unknown';
+            $phone = $customer['mobile'] ?? $customer['billing_phone'] ?? '';
+            $email = $customer['email'] ?? '';
+            
+            $formattedCustomers[] = [
+                'id' => $customer['id'],
+                'text' => $name . ($phone ? ' - ' . $phone : ''),
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'mobile' => $phone,
+                'first_name' => $customer['first_name'] ?? '',
+                'last_name' => $customer['last_name'] ?? '',
+                'address' => $customer['billing_address'] ?? $customer['address'] ?? '',
+                'city' => $customer['billing_city'] ?? $customer['city'] ?? '',
+                'state' => $customer['billing_state'] ?? $customer['state'] ?? '',
+                'pincode' => $customer['billing_pincode'] ?? $customer['pincode'] ?? ''
+            ];
+        }
+        
+        $this->json([
+            'success' => true,
+            'results' => $formattedCustomers,
+            'pagination' => [
+                'more' => count($formattedCustomers) >= $limit
+            ]
+        ]);
+    }
+    
+    /**
+     * Get all customers with pagination and filters (ADMIN PAGE ONLY)
      */
     public function customers() {
         $this->requireAuth();
@@ -426,7 +473,7 @@ class APIController extends BaseController {
         
         $customers = $customerModel->getAllCustomers($limit, $offset, $search, $status);
         
-        // Format customers for POS Select2 compatibility and add additional data
+        // Format customers for admin page (WITHOUT expensive additional queries)
         $formattedCustomers = [];
         foreach ($customers as $customer) {
             $customerId = $customer['id'];
@@ -436,23 +483,12 @@ class APIController extends BaseController {
             $firstName = $customer['first_name'] ?? '';
             $lastName = $customer['last_name'] ?? '';
             
-            // Get loyalty points
-            $loyaltyPoints = $customerModel->getLoyaltyPoints($customerId);
-            
-            // Get order statistics
-            $totalOrders = $customerModel->getCustomerOrderCount($customerId);
-            $totalSpent = $customerModel->getCustomerTotalSpent($customerId);
-            
-            // Determine status (VIP if > 5000 loyalty points or > ₹50000 spent)
-            $status = ($loyaltyPoints >= 5000 || $totalSpent >= 50000) ? 'vip' : 'regular';
-            
             $formattedCustomers[] = [
                 'id' => $customerId,
                 'name' => $name,
                 'email' => $email,
                 'phone' => $phone,
                 'mobile' => $phone,
-                'label' => $name . ($email ? ' - ' . $email : '') . ($phone ? ' - ' . $phone : ''),
                 'username' => $customer['username'] ?? '',
                 'first_name' => $firstName,
                 'last_name' => $lastName,
@@ -460,11 +496,7 @@ class APIController extends BaseController {
                 'city' => $customer['city'] ?? '',
                 'state' => $customer['state'] ?? '',
                 'pincode' => $customer['pincode'] ?? '',
-                'created_at' => $customer['created_at'] ?? '',
-                'status' => $status,
-                'loyalty_points' => $loyaltyPoints,
-                'total_orders' => $totalOrders,
-                'total_spent' => $totalSpent
+                'created_at' => $customer['created_at'] ?? ''
             ];
         }
         
@@ -473,8 +505,8 @@ class APIController extends BaseController {
         
         $this->json([
             'success' => true,
-            'customers' => $formattedCustomers,  // For POS compatibility
-            'data' => $formattedCustomers,        // For admin page compatibility
+            'customers' => $formattedCustomers,
+            'data' => $formattedCustomers,
             'pagination' => [
                 'current_page' => $page,
                 'total_pages' => $totalPages,

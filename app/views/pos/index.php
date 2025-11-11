@@ -1210,29 +1210,30 @@
                 allowClear: true,
                 minimumInputLength: 2,
                 ajax: {
-                    url: '/api/customers',
+                    url: '/api/customers/search',
                     dataType: 'json',
                     delay: 400,
                     cache: true,
                     data: function (params) {
                         return {
                             search: params.term || '',
-                            limit: 30,
-                            page: params.page || 1
+                            limit: 30
                         };
                     },
                     processResults: function (data, params) {
-                        params.page = params.page || 1;
-                        if (!data || !data.customers) {
+                        if (!data || !data.results) {
                             console.error('Invalid customer data format:', data);
                             return { results: [] };
                         }
                         return {
-                            results: data.customers.map(c => ({
+                            results: data.results.map(c => ({
                                 id: c.id,
-                                text: c.label || c.name || 'Unknown',
+                                text: c.text || c.name || 'Unknown',
                                 customer: c
-                            }))
+                            })),
+                            pagination: {
+                                more: data.pagination?.more || false
+                            }
                         };
                     },
                     cache: true

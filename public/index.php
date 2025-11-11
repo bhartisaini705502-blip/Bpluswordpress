@@ -67,6 +67,7 @@ $router->get('/dashboard/reports', 'DashboardController@reports');
 
 // API routes (for AJAX)
 $router->get('/api/products', 'APIController@products');
+$router->get('/api/customers/search', 'APIController@customerSearch');
 $router->get('/api/customers', 'APIController@customers');
 $router->get('/api/customers/stats', 'APIController@customerStats');
 $router->post('/api/cart/add', 'APIController@addToCart');
