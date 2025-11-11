@@ -1055,7 +1055,7 @@ class AdminController extends BaseController {
                 'id' => 14,
                 'category' => 'Multi-Store',
                 'name' => 'Multi-Store Management',
-                'url' => '/admin/multi-store',
+                'url' => '/admin/stores',
                 'description' => 'Manage multiple store locations',
                 'admin' => true,
                 'manager' => false,
