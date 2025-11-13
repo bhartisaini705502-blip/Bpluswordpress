@@ -1368,6 +1368,9 @@
         let hasMore = true;
         let currentSearchTerm = '';
         let selectedDiscount = 0;
+        let appliedCoupon = null;
+        let redeemedPoints = null;
+        let customerLoyaltyPoints = 0;
         const CSRF_TOKEN = '<?php echo generateCsrfToken(); ?>';
         
         // WooCommerce Tax Rates (simplified - can be loaded from API)
@@ -1470,8 +1473,15 @@
                 $('#selectedCustomerName').text(selectedCustomer.name);
                 $('#selectedCustomerEmail').text(selectedCustomer.email || selectedCustomer.phone || 'No contact');
                 $('#selectedCustomerBox').slideDown();
+                
+                // Show rewards section and fetch loyalty points
+                $('#rewardsSection').slideDown();
+                fetchCustomerLoyaltyPoints();
             } else {
                 $('#selectedCustomerBox').slideUp();
+                $('#rewardsSection').slideUp();
+                $('#loyaltyBox').hide();
+                customerLoyaltyPoints = 0;
             }
         }
 
@@ -1480,6 +1490,206 @@
             selectedCustomer = null;
             $('#customerSelect').val(null).trigger('change');
             $('#selectedCustomerBox').slideUp();
+            $('#rewardsSection').slideUp();
+            
+            // Clear coupon and points
+            removeCoupon();
+            removeRedeemedPoints();
+            customerLoyaltyPoints = 0;
+            $('#loyaltyBox').hide();
+        }
+
+        // Fetch customer loyalty points
+        function fetchCustomerLoyaltyPoints() {
+            if (!selectedCustomer || !selectedCustomer.id) {
+                return;
+            }
+
+            $.ajax({
+                url: `/api/customers/${selectedCustomer.id}/points`,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        customerLoyaltyPoints = response.points;
+                        $('#pointsBalance').text(response.points + ' pts (₹' + response.rupee_value.toFixed(2) + ')');
+                        
+                        // Show loyalty box only if customer has points
+                        if (response.points > 0) {
+                            $('#loyaltyBox').slideDown();
+                        } else {
+                            $('#loyaltyBox').hide();
+                        }
+                    }
+                },
+                error: function() {
+                    $('#loyaltyBox').hide();
+                }
+            });
+        }
+
+        // Apply coupon code
+        function applyCoupon() {
+            const code = $('#couponCode').val().trim().toUpperCase();
+            
+            if (!code) {
+                showCouponMessage('Please enter a coupon code', 'error');
+                return;
+            }
+
+            // Get cart data for validation
+            const cartItems = [];
+            let cartSubtotal = 0;
+            
+            Object.values(cart).forEach(item => {
+                cartItems.push({
+                    product_id: item.id,
+                    quantity: item.quantity,
+                    price: item.price
+                });
+                cartSubtotal += item.price * item.quantity;
+            });
+
+            const cartData = {
+                subtotal: cartSubtotal,
+                items: cartItems,
+                customer_id: selectedCustomer?.id || null
+            };
+
+            $.ajax({
+                url: '/api/coupons/validate',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    code: code,
+                    cart: cartData,
+                    csrf_token: CSRF_TOKEN
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        appliedCoupon = response.coupon;
+                        showCouponMessage(response.message, 'success');
+                        
+                        // Show applied coupon box
+                        $('#appliedCouponCode').text(appliedCoupon.code);
+                        $('#appliedCouponAmount').text(formatPrice(appliedCoupon.discount_amount));
+                        $('#appliedCouponBox').slideDown();
+                        $('#couponCode').val('').prop('disabled', true);
+                        $('.coupon-apply-btn').prop('disabled', true);
+                        
+                        // Update cart totals
+                        updateCartTotals();
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.message || 'Invalid coupon code';
+                    showCouponMessage(error, 'error');
+                    appliedCoupon = null;
+                }
+            });
+        }
+
+        // Remove applied coupon
+        function removeCoupon() {
+            appliedCoupon = null;
+            $('#appliedCouponBox').slideUp();
+            $('#couponCode').val('').prop('disabled', false);
+            $('.coupon-apply-btn').prop('disabled', false);
+            $('#couponMessage').hide();
+            updateCartTotals();
+        }
+
+        // Show coupon message
+        function showCouponMessage(message, type) {
+            $('#couponMessage')
+                .removeClass('success error')
+                .addClass(type)
+                .text(message)
+                .show();
+                
+            setTimeout(() => {
+                $('#couponMessage').fadeOut();
+            }, 3000);
+        }
+
+        // Redeem loyalty points
+        function redeemLoyaltyPoints() {
+            const pointsToRedeem = parseInt($('#pointsToRedeem').val()) || 0;
+            
+            if (pointsToRedeem <= 0) {
+                showPointsMessage('Please enter points to redeem', 'error');
+                return;
+            }
+
+            if (pointsToRedeem > customerLoyaltyPoints) {
+                showPointsMessage('Insufficient points balance', 'error');
+                return;
+            }
+
+            // Calculate cart total
+            let cartTotal = 0;
+            Object.values(cart).forEach(item => {
+                cartTotal += item.price * item.quantity;
+            });
+
+            $.ajax({
+                url: '/api/points/redeem',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    customer_id: selectedCustomer.id,
+                    points: pointsToRedeem,
+                    cart_total: cartTotal,
+                    csrf_token: CSRF_TOKEN
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        redeemedPoints = {
+                            points: response.points_redeemed,
+                            discount_amount: response.discount_amount,
+                            remaining_points: response.remaining_points
+                        };
+                        
+                        showPointsMessage(response.message, 'success');
+                        
+                        // Show redeemed points box
+                        $('#redeemedPointsCount').text(redeemedPoints.points);
+                        $('#redeemedPointsAmount').text(formatPrice(redeemedPoints.discount_amount));
+                        $('#redeemedPointsBox').slideDown();
+                        $('#pointsToRedeem').val('').prop('disabled', true);
+                        $('.redeem-points-btn').prop('disabled', true);
+                        
+                        // Update cart totals
+                        updateCartTotals();
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.message || 'Error redeeming points';
+                    showPointsMessage(error, 'error');
+                }
+            });
+        }
+
+        // Remove redeemed points
+        function removeRedeemedPoints() {
+            redeemedPoints = null;
+            $('#redeemedPointsBox').slideUp();
+            $('#pointsToRedeem').val('').prop('disabled', false);
+            $('.redeem-points-btn').prop('disabled', false);
+            $('#pointsMessage').hide();
+            updateCartTotals();
+        }
+
+        // Show points message
+        function showPointsMessage(message, type) {
+            $('#pointsMessage')
+                .removeClass('success error')
+                .addClass(type)
+                .text(message)
+                .show();
+                
+            setTimeout(() => {
+                $('#pointsMessage').fadeOut();
+            }, 3000);
         }
 
         // Load products with pagination
@@ -1823,7 +2033,7 @@
             updateTotals();
         }
 
-        // Update totals
+        // Update totals (includes coupon and points discounts)
         function updateTotals() {
             let subtotal = 0;
             let totalTax = 0;
@@ -1839,16 +2049,36 @@
                 totalTax += calculateProductTax(item) * item.quantity;
             }
 
-            const netSubtotal = subtotal - totalItemDiscounts;
-            const globalDiscountAmount = (netSubtotal * selectedDiscount) / 100;
-            const totalDiscounts = globalDiscountAmount + totalItemDiscounts;
+            // Discount calculation order: line discounts → coupon → loyalty points → manual percentage
+            let runningTotal = subtotal - totalItemDiscounts;
+            
+            // Apply coupon discount
+            const couponDiscount = appliedCoupon ? appliedCoupon.discount_amount : 0;
+            runningTotal -= couponDiscount;
+            
+            // Apply points redemption discount
+            const pointsDiscount = redeemedPoints ? redeemedPoints.discount_amount : 0;
+            runningTotal -= pointsDiscount;
+            
+            // Apply manual percentage discount
+            const manualDiscountAmount = (runningTotal * selectedDiscount) / 100;
+            runningTotal -= manualDiscountAmount;
+            
+            // Calculate total discounts for display
+            const totalDiscounts = totalItemDiscounts + couponDiscount + pointsDiscount + manualDiscountAmount;
+            
             // Tax is already included in MRP, so don't add it again
-            const total = subtotal - totalDiscounts;
+            const total = Math.max(0, runningTotal); // Ensure total is never negative
 
             $('#cartSubtotal').text('₹' + formatPrice(subtotal));
             $('#cartDiscount').text('₹' + formatPrice(totalDiscounts));
             $('#cartTax').text('₹' + formatPrice(totalTax));
             $('#cartTotal').text('₹' + formatPrice(total));
+        }
+        
+        // Alias for updateTotals (used by coupon/points functions)
+        function updateCartTotals() {
+            updateTotals();
         }
 
         // Process checkout
