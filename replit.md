@@ -81,6 +81,37 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 
 ## Recent Changes
 
+### November 13, 2025: **Coupon & Loyalty Points Feature Added** - Apply Discounts on POS
+
+**Coupon Code & Points Redemption ✓**
+- Added coupon code input with WooCommerce integration (reads from wp_posts/wp_postmeta)
+- Loyalty points redemption from customer WordPress profile (wp_usermeta)
+- Server-side validation: expiry dates, usage limits, minimum amounts, product restrictions
+- Discount calculation order: line discounts → coupon → loyalty points → manual %
+- Price validation: server re-fetches product prices to prevent tampering
+- Coupon usage recorded in pos_coupon_usage table with usage count increment
+- Points balance updated in wp_usermeta with transaction logging
+
+**Security Measures Implemented:**
+- Server-side coupon validation (never trust client discount values)
+- Product price verification against database (prevents price tampering)
+- Loyalty points balance verification before redemption
+- Item discount restricted to admin/manager roles only
+- Transaction-based coupon usage recording
+
+**Known Limitations:**
+- Cart validation based on price-matching (not full server-side cart reconstruction)
+- Points redemption uses pre-check + final update (not SELECT...FOR UPDATE locking)
+- Recommended for future: implement server-side cart session for complete tamper-proofing
+
+**UI Components:**
+- Coupon code input with real-time validation
+- Loyalty points display showing balance and rupee value
+- Applied coupon/redeemed points display with remove buttons
+- Success/error messaging for all operations
+
+---
+
 ### November 11, 2025: **POS Customer Features Fixed** - Fast Search & Creation Working
 
 **POS Customer Search Optimization ✓**

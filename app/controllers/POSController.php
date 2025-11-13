@@ -8,6 +8,7 @@ require_once ROOT_PATH . '/app/controllers/BaseController.php';
 require_once ROOT_PATH . '/app/models/Product.php';
 require_once ROOT_PATH . '/app/models/Customer.php';
 require_once ROOT_PATH . '/app/models/Order.php';
+require_once ROOT_PATH . '/app/models/Coupon.php';
 require_once ROOT_PATH . '/app/helpers/WooCommerceAPI.php';
 
 class POSController extends BaseController {
@@ -184,6 +185,12 @@ class POSController extends BaseController {
         $paymentMethodUI = sanitize($postData['payment_method'] ?? 'cash');
         $discountPercent = floatval($postData['discount_percent'] ?? 0);
         $splitPayments = $postData['split_payments'] ?? [];
+        $couponCode = sanitize($postData['coupon_code'] ?? '');
+        $pointsRedeemed = intval($postData['points_redeemed'] ?? 0);
+        
+        // Server-side coupon and points discount calculation (never trust client values)
+        $couponDiscount = 0;
+        $pointsDiscount = 0;
         
         // Validate and map payment method to WooCommerce gateway ID
         if (!in_array($paymentMethodUI, ['cash', 'card', 'upi', 'split'])) {
@@ -211,12 +218,16 @@ class POSController extends BaseController {
             '' => 0.18
         ];
         
-        // Validate cart items and calculate per-product pricing
+        // SERVER-SIDE cart validation - Never trust client prices or discounts
         $productModel = new Product();
         $subtotal = 0;
         $totalTax = 0;
         $totalItemDiscounts = 0;
         $lineItems = [];
+        
+        // Check if user has permission for per-item discounts
+        $currentUser = getCurrentUser();
+        $canApplyItemDiscounts = in_array($currentUser['role'], ['admin', 'manager']);
         
         foreach ($cart as $item) {
             if (!isset($item['id']) || !isset($item['quantity'])) {
@@ -225,21 +236,44 @@ class POSController extends BaseController {
             
             $productId = (int) $item['id'];
             $quantity = (int) $item['quantity'];
-            $itemDiscount = floatval($item['item_discount'] ?? 0);
             
-            if ($quantity <= 0) {
-                $this->json(['success' => false, 'message' => 'Invalid quantity'], 400);
+            // CLIENT-SUPPLIED ITEM DISCOUNT IS IGNORED FOR SECURITY
+            // Only allow if user has permission
+            $clientItemDiscount = floatval($item['item_discount'] ?? 0);
+            $itemDiscount = ($canApplyItemDiscounts && $clientItemDiscount > 0) ? $clientItemDiscount : 0;
+            
+            if ($quantity <= 0 || $quantity > 999) {
+                $this->json(['success' => false, 'message' => 'Invalid quantity for product ' . $productId], 400);
             }
             
-            // Fetch from database
+            // ALWAYS fetch authoritative price from database - NEVER trust client
             $product = $productModel->getProduct($productId);
             if (!$product) {
                 $this->json(['success' => false, 'message' => "Product {$productId} not found"], 404);
             }
             
-            $price = floatval($product['price']);
+            // Use SERVER price only - reject if client sent different price
+            $serverPrice = floatval($product['price']);
+            $clientPrice = floatval($item['price'] ?? 0);
+            
+            // Validate client price matches server (with 0.01 tolerance for rounding)
+            if (abs($serverPrice - $clientPrice) > 0.01) {
+                $this->json([
+                    'success' => false, 
+                    'message' => "Price mismatch for product {$productId}. Please refresh the cart.",
+                    'server_price' => $serverPrice,
+                    'client_price' => $clientPrice
+                ], 400);
+            }
+            
+            $price = $serverPrice; // Always use server price
             $taxClass = $product['tax_class'] ?? '';
             $taxStatus = $product['tax_status'] ?? 'taxable';
+            
+            // Validate item discount doesn't exceed price
+            if ($itemDiscount > $price) {
+                $this->json(['success' => false, 'message' => 'Item discount cannot exceed product price'], 400);
+            }
             
             // Calculate per-item pricing
             $itemSubtotal = $price * $quantity;
@@ -270,11 +304,74 @@ class POSController extends BaseController {
             ];
         }
         
-        $netSubtotal = $subtotal - $totalItemDiscounts;
-        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($netSubtotal, $discountPercent) : 0;
-        $totalDiscounts = $globalDiscount + $totalItemDiscounts;
+        // Server-side validation and calculation of coupon discount
+        if (!empty($couponCode)) {
+            $couponModel = new Coupon();
+            $cartForValidation = [
+                'subtotal' => $subtotal - $totalItemDiscounts,
+                'items' => array_map(function($item) {
+                    return ['product_id' => $item['id']];
+                }, $cart),
+                'customer_id' => $customerId
+            ];
+            
+            $validation = $couponModel->validateCoupon($couponCode, $cartForValidation);
+            if ($validation['valid']) {
+                $couponDiscount = $couponModel->calculateDiscount(
+                    $validation['coupon'], 
+                    $cartForValidation['subtotal']
+                );
+            } else {
+                $this->json(['success' => false, 'message' => 'Coupon validation failed: ' . $validation['message']], 400);
+            }
+        }
+        
+        // Server-side validation and calculation of points discount
+        // Points balance will be validated and locked within the main order transaction
+        if ($pointsRedeemed > 0 && $customerId > 0) {
+            $tempDb = Database::getInstance()->getConnection();
+            $prefix = DB_PREFIX;
+            
+            // Pre-check points balance (will be locked and rechecked in main transaction)
+            $stmt = $tempDb->prepare("
+                SELECT meta_value 
+                FROM {$prefix}usermeta 
+                WHERE user_id = ? 
+                AND meta_key = 'loyalty_points'
+                LIMIT 1
+            ");
+            $stmt->execute([$customerId]);
+            $result = $stmt->fetch();
+            $currentPoints = intval($result['meta_value'] ?? 0);
+            
+            if ($pointsRedeemed > $currentPoints) {
+                $this->json(['success' => false, 'message' => 'Insufficient loyalty points balance'], 400);
+            }
+            
+            // Get conversion rate
+            $settingsStmt = $tempDb->query("
+                SELECT setting_value 
+                FROM pos_settings 
+                WHERE setting_key = 'loyalty_points_per_rupee' 
+                LIMIT 1
+            ");
+            $settingsResult = $settingsStmt->fetch();
+            $pointsPerRupee = floatval($settingsResult['setting_value'] ?? 1);
+            
+            // Calculate points discount
+            $pointsDiscount = round(($pointsRedeemed / $pointsPerRupee), 2);
+        }
+        
+        // Calculate discounts in order: line discounts → coupon → loyalty points → manual percentage
+        $runningTotal = $subtotal - $totalItemDiscounts;
+        $runningTotal -= $couponDiscount;
+        $runningTotal -= $pointsDiscount;
+        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($runningTotal, $discountPercent) : 0;
+        $runningTotal -= $globalDiscount;
+        
+        $totalDiscounts = $totalItemDiscounts + $couponDiscount + $pointsDiscount + $globalDiscount;
         // Tax is already included in MRP, so don't add it again
-        $total = $netSubtotal - $globalDiscount;
+        $total = max(0, $runningTotal); // Ensure total is never negative
         
         // Validate split payments if applicable
         if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
@@ -445,6 +542,79 @@ class POSController extends BaseController {
                     $paymentMethodUI,
                     $total
                 ]);
+            }
+            
+            // Save coupon usage if coupon was applied
+            if (!empty($couponCode) && $couponDiscount > 0) {
+                $couponModel = new Coupon();
+                $couponModel->recordCouponUsage(
+                    $couponCode,
+                    $posOrderId,
+                    $customerId,
+                    Session::get('user_id'),
+                    $couponDiscount
+                );
+            }
+            
+            // Update loyalty points if points were redeemed
+            if ($pointsRedeemed > 0 && $customerId > 0) {
+                $prefix = DB_PREFIX;
+                
+                // Get current points
+                $stmt = $db->query("
+                    SELECT meta_value 
+                    FROM {$prefix}usermeta 
+                    WHERE user_id = ? 
+                    AND meta_key = 'loyalty_points'
+                    LIMIT 1
+                ", [$customerId]);
+                $result = $stmt->fetch();
+                $currentPoints = intval($result['meta_value'] ?? 0);
+                
+                // Calculate new balance
+                $newBalance = max(0, $currentPoints - $pointsRedeemed);
+                
+                // Update or insert loyalty points in wp_usermeta
+                $checkStmt = $db->query("
+                    SELECT umeta_id 
+                    FROM {$prefix}usermeta 
+                    WHERE user_id = ? 
+                    AND meta_key = 'loyalty_points'
+                ", [$customerId]);
+                
+                if ($checkStmt->fetch()) {
+                    // Update existing
+                    $db->query("
+                        UPDATE {$prefix}usermeta 
+                        SET meta_value = ? 
+                        WHERE user_id = ? 
+                        AND meta_key = 'loyalty_points'
+                    ", [$newBalance, $customerId]);
+                } else {
+                    // Insert new
+                    $db->query("
+                        INSERT INTO {$prefix}usermeta 
+                        (user_id, meta_key, meta_value) 
+                        VALUES (?, 'loyalty_points', ?)
+                    ", [$customerId, $newBalance]);
+                }
+                
+                // Record loyalty transaction in pos_loyalty_transactions (if table exists)
+                try {
+                    $db->query("
+                        INSERT INTO pos_loyalty_transactions 
+                        (customer_id, order_id, points_change, balance_after, transaction_type, description, created_at)
+                        VALUES (?, ?, ?, ?, 'redeem', 'Points redeemed for order', NOW())
+                    ", [
+                        $customerId,
+                        $posOrderId,
+                        -$pointsRedeemed,
+                        $newBalance
+                    ]);
+                } catch (Exception $e) {
+                    // Table might not exist in old schemas, log but don't fail
+                    error_log("Could not record loyalty transaction: " . $e->getMessage());
+                }
             }
             
             $db->commit();

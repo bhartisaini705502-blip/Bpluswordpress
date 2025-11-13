@@ -2018,6 +2018,8 @@
                 cart = {};
                 selectedDiscount = 0;
                 $('#discountPercent').val(0);
+                removeCoupon();
+                removeRedeemedPoints();
                 updateCartDisplay();
             }
         }
@@ -2091,6 +2093,10 @@
                 customer_id: selectedCustomer ? selectedCustomer.id : 0,
                 payment_method: paymentMethod,
                 discount_percent: selectedDiscount,
+                coupon_code: appliedCoupon ? appliedCoupon.code : null,
+                coupon_discount: appliedCoupon ? appliedCoupon.discount_amount : 0,
+                points_redeemed: redeemedPoints ? redeemedPoints.points : 0,
+                points_discount: redeemedPoints ? redeemedPoints.discount_amount : 0,
                 csrf_token: CSRF_TOKEN
             };
 
@@ -2105,6 +2111,8 @@
                         cart = {};
                         selectedDiscount = 0;
                         $('#discountPercent').val(0);
+                        removeCoupon();
+                        removeRedeemedPoints();
                         clearSelectedCustomer();
                         updateCartDisplay();
                         
@@ -2353,6 +2361,10 @@
                 cart: cart,
                 customer_id: selectedCustomer ? selectedCustomer.id : 0,
                 discount_percent: selectedDiscount,
+                coupon_code: appliedCoupon ? appliedCoupon.code : null,
+                coupon_discount: appliedCoupon ? appliedCoupon.discount_amount : 0,
+                points_redeemed: redeemedPoints ? redeemedPoints.points : 0,
+                points_discount: redeemedPoints ? redeemedPoints.discount_amount : 0,
                 notes: '',
                 csrf_token: CSRF_TOKEN
             };
@@ -2368,6 +2380,8 @@
                         cart = {};
                         selectedDiscount = 0;
                         $('#discountPercent').val(0);
+                        removeCoupon();
+                        removeRedeemedPoints();
                         clearSelectedCustomer();
                         updateCartDisplay();
                     } else {

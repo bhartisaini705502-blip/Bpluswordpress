@@ -173,6 +173,10 @@ class APIController extends BaseController {
         $cartData = $input['cart'] ?? [];
         $customerId = (int) ($input['customer_id'] ?? 0);
         $discountPercent = (float) ($input['discount_percent'] ?? 0);
+        $couponCode = sanitize($input['coupon_code'] ?? '');
+        $couponDiscount = (float) ($input['coupon_discount'] ?? 0);
+        $pointsRedeemed = (int) ($input['points_redeemed'] ?? 0);
+        $pointsDiscount = (float) ($input['points_discount'] ?? 0);
         $notes = sanitize($input['notes'] ?? '');
         
         if (empty($referenceName)) {
@@ -186,6 +190,15 @@ class APIController extends BaseController {
         $db = Database::getInstance();
         
         try {
+            // Prepare extended cart data with coupon and points info
+            $extendedCartData = [
+                'cart' => $cartData,
+                'coupon_code' => $couponCode,
+                'coupon_discount' => $couponDiscount,
+                'points_redeemed' => $pointsRedeemed,
+                'points_discount' => $pointsDiscount
+            ];
+            
             $stmt = $db->query("
                 INSERT INTO pos_held_orders 
                 (reference_name, user_id, customer_id, cart_data, discount_percent, notes, held_at, expires_at, status)
@@ -194,7 +207,7 @@ class APIController extends BaseController {
                 $referenceName,
                 Session::get('user_id'),
                 $customerId,
-                json_encode($cartData),
+                json_encode($extendedCartData),
                 $discountPercent,
                 $notes
             ]);
