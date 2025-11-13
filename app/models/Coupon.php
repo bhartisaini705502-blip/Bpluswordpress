@@ -114,7 +114,7 @@ class Coupon {
         if ($coupon['maximum_amount'] > 0 && $cartSubtotal > $coupon['maximum_amount']) {
             return [
                 'valid' => false, 
-                'message' => 'Maximum order amount ₹' . number_format($coupon['maximum_amount'], 2) . exceeded'
+                'message' => 'Maximum order amount ₹' . number_format($coupon['maximum_amount'], 2) . ' exceeded'
             ];
         }
         

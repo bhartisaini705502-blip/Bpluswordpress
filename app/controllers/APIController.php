@@ -7,6 +7,7 @@
 require_once ROOT_PATH . '/app/controllers/BaseController.php';
 require_once ROOT_PATH . '/app/models/Product.php';
 require_once ROOT_PATH . '/app/models/Customer.php';
+require_once ROOT_PATH . '/app/models/Coupon.php';
 
 class APIController extends BaseController {
     
@@ -1300,6 +1301,173 @@ class APIController extends BaseController {
         } catch (Exception $e) {
             error_log("Error updating receipt settings: " . $e->getMessage());
             $this->json(['success' => false, 'message' => 'Error updating receipt settings'], 500);
+        }
+    }
+    
+    /**
+     * Validate and apply coupon code
+     */
+    public function validateCoupon() {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $code = strtoupper(trim($input['code'] ?? ''));
+        $cartData = $input['cart'] ?? [];
+        
+        if (empty($code)) {
+            $this->json(['success' => false, 'message' => 'Please enter a coupon code'], 400);
+        }
+        
+        $couponModel = new Coupon();
+        $validation = $couponModel->validateCoupon($code, $cartData);
+        
+        if (!$validation['valid']) {
+            $this->json([
+                'success' => false,
+                'message' => $validation['message']
+            ], 400);
+        }
+        
+        $coupon = $validation['coupon'];
+        $cartSubtotal = floatval($cartData['subtotal'] ?? 0);
+        $discountAmount = $couponModel->calculateDiscount($coupon, $cartSubtotal);
+        
+        $this->json([
+            'success' => true,
+            'message' => $validation['message'],
+            'coupon' => [
+                'code' => $coupon['code'],
+                'type' => $coupon['discount_type'],
+                'amount' => $coupon['amount'],
+                'discount_amount' => $discountAmount,
+                'description' => $coupon['description']
+            ]
+        ]);
+    }
+    
+    /**
+     * Get customer loyalty points balance
+     */
+    public function getCustomerPoints($customerId) {
+        $this->requireAuth();
+        
+        if (empty($customerId)) {
+            $this->json(['success' => false, 'message' => 'Customer ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance()->getConnection();
+            $prefix = DB_PREFIX;
+            
+            // Get points from wp_usermeta (since we're using WordPress tables)
+            $sql = "SELECT meta_value 
+                   FROM {$prefix}usermeta 
+                   WHERE user_id = ? 
+                   AND meta_key = 'loyalty_points'
+                   LIMIT 1";
+            
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$customerId]);
+            $result = $stmt->fetch();
+            
+            $points = intval($result['meta_value'] ?? 0);
+            
+            // Get conversion rate from settings
+            $settingsSql = "SELECT setting_value 
+                           FROM pos_settings 
+                           WHERE setting_key = 'loyalty_points_per_rupee' 
+                           LIMIT 1";
+            
+            $settingsStmt = $db->query($settingsSql);
+            $settingsResult = $settingsStmt->fetch();
+            $pointsPerRupee = floatval($settingsResult['setting_value'] ?? 1);
+            
+            // Calculate rupee value (e.g., 100 points = ₹100 if 1:1 ratio)
+            $rupeeValue = ($points / $pointsPerRupee);
+            
+            $this->json([
+                'success' => true,
+                'points' => $points,
+                'rupee_value' => round($rupeeValue, 2),
+                'conversion_rate' => $pointsPerRupee
+            ]);
+        } catch (Exception $e) {
+            error_log("Error fetching customer points: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error fetching points balance'], 500);
+        }
+    }
+    
+    /**
+     * Redeem loyalty points for discount
+     */
+    public function redeemPoints() {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $customerId = intval($input['customer_id'] ?? 0);
+        $pointsToRedeem = intval($input['points'] ?? 0);
+        $cartTotal = floatval($input['cart_total'] ?? 0);
+        
+        if (empty($customerId) || $pointsToRedeem <= 0) {
+            $this->json(['success' => false, 'message' => 'Invalid customer or points amount'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance()->getConnection();
+            $prefix = DB_PREFIX;
+            
+            // Get current points balance
+            $sql = "SELECT meta_value 
+                   FROM {$prefix}usermeta 
+                   WHERE user_id = ? 
+                   AND meta_key = 'loyalty_points'
+                   LIMIT 1";
+            
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$customerId]);
+            $result = $stmt->fetch();
+            
+            $currentPoints = intval($result['meta_value'] ?? 0);
+            
+            if ($currentPoints < $pointsToRedeem) {
+                $this->json([
+                    'success' => false,
+                    'message' => 'Insufficient points balance. Available: ' . $currentPoints
+                ], 400);
+            }
+            
+            // Get conversion rate from settings
+            $settingsSql = "SELECT setting_value 
+                           FROM pos_settings 
+                           WHERE setting_key = 'loyalty_points_per_rupee' 
+                           LIMIT 1";
+            
+            $settingsStmt = $db->query($settingsSql);
+            $settingsResult = $settingsStmt->fetch();
+            $pointsPerRupee = floatval($settingsResult['setting_value'] ?? 1);
+            
+            // Calculate discount amount
+            $discountAmount = round(($pointsToRedeem / $pointsPerRupee), 2);
+            
+            // Validate discount doesn't exceed cart total
+            if ($discountAmount > $cartTotal) {
+                $maxPoints = floor($cartTotal * $pointsPerRupee);
+                $this->json([
+                    'success' => false,
+                    'message' => 'Points redemption exceeds cart total. Maximum: ' . $maxPoints . ' points'
+                ], 400);
+            }
+            
+            $this->json([
+                'success' => true,
+                'message' => 'Points redeemed successfully',
+                'points_redeemed' => $pointsToRedeem,
+                'discount_amount' => $discountAmount,
+                'remaining_points' => $currentPoints - $pointsToRedeem
+            ]);
+        } catch (Exception $e) {
+            error_log("Error redeeming points: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error redeeming points'], 500);
         }
     }
 }
