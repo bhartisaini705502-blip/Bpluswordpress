@@ -355,6 +355,143 @@
             color: #7f8c8d;
         }
 
+        /* Rewards Section (Coupon & Loyalty Points) */
+        .rewards-section {
+            padding: 12px 16px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e1e8ed;
+        }
+
+        .coupon-box, .loyalty-box {
+            background: white;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #e1e8ed;
+        }
+
+        .loyalty-box {
+            margin-bottom: 0;
+        }
+
+        .coupon-input-group, .points-redeem-group {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .coupon-input-group input, .points-redeem-group input {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .coupon-apply-btn, .redeem-points-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .coupon-apply-btn:hover, .redeem-points-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .coupon-message, .points-message {
+            margin-top: 6px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .coupon-message.success, .points-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .coupon-message.error, .points-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .applied-coupon-box, .redeemed-points-box {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-radius: 6px;
+            border: 1px solid #a5d6a7;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .applied-coupon-info, .redeemed-points-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex: 1;
+            gap: 10px;
+        }
+
+        .coupon-label, .points-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #2e7d32;
+        }
+
+        .coupon-savings, .points-savings {
+            font-size: 13px;
+            font-weight: 700;
+            color: #1b5e20;
+        }
+
+        .remove-coupon-btn, .remove-points-btn {
+            background: #ff5252;
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+
+        .remove-coupon-btn:hover, .remove-points-btn:hover {
+            background: #d32f2f;
+            transform: scale(1.1);
+        }
+
+        .loyalty-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .points-balance {
+            background: linear-gradient(135deg, #ffd54f 0%, #ffb300 100%);
+            color: #000;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
         /* Cart Items */
         .cart-items {
             flex: 1;
@@ -931,6 +1068,65 @@
                     <button class="cart-item-remove" onclick="clearSelectedCustomer()">
                         <i class="fas fa-times"></i>
                     </button>
+                </div>
+            </div>
+
+            <!-- Coupon & Loyalty Points Section -->
+            <div class="rewards-section" id="rewardsSection" style="display: none;">
+                <!-- Coupon Code -->
+                <div class="coupon-box">
+                    <label class="form-label small mb-1">
+                        <i class="fas fa-tag"></i> Coupon Code
+                    </label>
+                    <div class="coupon-input-group">
+                        <input type="text" 
+                               id="couponCode" 
+                               placeholder="Enter coupon code"
+                               style="text-transform: uppercase;">
+                        <button onclick="applyCoupon()" class="coupon-apply-btn">
+                            <i class="fas fa-check"></i> Apply
+                        </button>
+                    </div>
+                    <div id="couponMessage" class="coupon-message" style="display: none;"></div>
+                    <div id="appliedCouponBox" class="applied-coupon-box" style="display: none;">
+                        <div class="applied-coupon-info">
+                            <span class="coupon-label"><i class="fas fa-tag"></i> <span id="appliedCouponCode"></span></span>
+                            <span class="coupon-savings">-₹<span id="appliedCouponAmount">0</span></span>
+                        </div>
+                        <button class="remove-coupon-btn" onclick="removeCoupon()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loyalty Points -->
+                <div class="loyalty-box" id="loyaltyBox" style="display: none;">
+                    <div class="loyalty-header">
+                        <label class="form-label small mb-1">
+                            <i class="fas fa-star"></i> Loyalty Points
+                        </label>
+                        <span class="points-balance" id="pointsBalance">0 pts</span>
+                    </div>
+                    <div class="points-redeem-group">
+                        <input type="number" 
+                               id="pointsToRedeem" 
+                               placeholder="Points to redeem"
+                               min="0"
+                               value="0">
+                        <button onclick="redeemLoyaltyPoints()" class="redeem-points-btn">
+                            <i class="fas fa-gift"></i> Redeem
+                        </button>
+                    </div>
+                    <div id="pointsMessage" class="points-message" style="display: none;"></div>
+                    <div id="redeemedPointsBox" class="redeemed-points-box" style="display: none;">
+                        <div class="redeemed-points-info">
+                            <span class="points-label"><i class="fas fa-gift"></i> <span id="redeemedPointsCount">0</span> points redeemed</span>
+                            <span class="points-savings">-₹<span id="redeemedPointsAmount">0</span></span>
+                        </div>
+                        <button class="remove-points-btn" onclick="removeRedeemedPoints()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
 
