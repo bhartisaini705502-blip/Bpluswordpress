@@ -1,6 +1,4 @@
-<?php
-include __DIR__ . '/_header.php';
-?>
+<?php include __DIR__ . '/_header.php'; ?>
 
 <!DOCTYPE html>
 <html>
@@ -343,7 +341,7 @@ include __DIR__ . '/_header.php';
         <div class="stats-row">
             <div class="stat-card">
                 <div class="stat-label">Total Orders</div>
-                <div class="stat-value" id="statTotalOrders">0</div>
+                <div class="stat-value" id="statTotalOrders"><?php echo count($orders ?? []); ?></div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Today's Orders</div>
@@ -376,12 +374,42 @@ include __DIR__ . '/_header.php';
                         </tr>
                     </thead>
                     <tbody id="ordersTableBody">
-                        <tr>
-                            <td colspan="8" class="empty-state">
-                                <i class="fas fa-spinner fa-spin"></i>
-                                <p>Loading orders...</p>
-                            </td>
-                        </tr>
+                        <?php if (!empty($orders)): ?>
+                            <?php foreach ($orders as $order): ?>
+                            <tr>
+                                <td><span class="order-id">#<?php echo htmlspecialchars($order['order_number'] ?? ''); ?></span></td>
+                                <td><?php echo htmlspecialchars($order['customer_name'] ?? 'Walk-in'); ?></td>
+                                <td><?php echo htmlspecialchars($order['cashier_name'] ?? 'N/A'); ?></td>
+                                <td><strong>₹<?php echo number_format($order['total'] ?? 0, 2); ?></strong></td>
+                                <td><?php echo htmlspecialchars($order['payment_method'] ?? 'N/A'); ?></td>
+                                <td>
+                                    <?php 
+                                    $status = $order['order_status'] ?? 'pending';
+                                    $statusClass = 'badge-' . $status;
+                                    ?>
+                                    <span class="badge <?php echo $statusClass; ?>"><?php echo ucfirst($status); ?></span>
+                                </td>
+                                <td><?php echo date('M d, Y H:i', strtotime($order['created_at'] ?? 'now')); ?></td>
+                                <td style="text-align: center;">
+                                    <div class="action-buttons">
+                                        <button class="btn-icon btn-icon-view" onclick="viewOrder(<?php echo $order['id']; ?>)" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn-icon btn-icon-print" onclick="printOrder(<?php echo $order['id']; ?>)" title="Print Receipt">
+                                            <i class="fas fa-print"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="8" class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    <p>No orders found</p>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -415,90 +443,19 @@ include __DIR__ . '/_header.php';
 
 <script>
 let currentOrderId = null;
-let allOrders = [];
+let allOrders = <?php echo json_encode($orders ?? []); ?>;
 
 $(document).ready(function() {
-    loadOrders();
+    updateStatistics();
 });
 
-function loadOrders() {
-    $.ajax({
-        url: '/admin/orders',
-        method: 'GET',
-        dataType: 'json',
-        headers: {
-            'Accept': 'application/json'
-        },
-        success: function(response) {
-            if (response && response.orders) {
-                allOrders = response.orders;
-                displayOrders(response.orders);
-                updateStats(response.orders);
-            }
-        },
-        error: function() {
-            console.log('Retrying with alternative method...');
-        }
-    });
-}
-
-function displayOrders(orders) {
-    const tbody = $('#ordersTableBody');
-    tbody.empty();
-
-    if (!orders || orders.length === 0) {
-        tbody.html(`
-            <tr>
-                <td colspan="8" class="empty-state">
-                    <i class="fas fa-inbox"></i>
-                    <p>No orders found</p>
-                </td>
-            </tr>
-        `);
-        return;
-    }
-
-    orders.forEach(order => {
-        const statusClass = 'badge-' + (order.order_status || 'pending');
-        const date = new Date(order.created_at).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
-
-        tbody.append(`
-            <tr>
-                <td><span class="order-id">#${order.order_number}</span></td>
-                <td>${order.customer_name || 'Walk-in'}</td>
-                <td>${order.cashier_name || 'N/A'}</td>
-                <td><strong>₹${parseFloat(order.total || 0).toFixed(2)}</strong></td>
-                <td>${order.payment_method || 'N/A'}</td>
-                <td><span class="badge ${statusClass}">${order.order_status || 'pending'}</span></td>
-                <td>${date}</td>
-                <td style="text-align: center;">
-                    <div class="action-buttons">
-                        <button class="btn-icon btn-icon-view" onclick="viewOrder(${order.id})" title="View Details">
-                            <i class="fas fa-eye"></i>
-                        </button>
-                        <button class="btn-icon btn-icon-print" onclick="printOrder(${order.id})" title="Print Receipt">
-                            <i class="fas fa-print"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `);
-    });
-}
-
-function updateStats(orders) {
+function updateStatistics() {
     const today = new Date().toDateString();
     let todayCount = 0;
     let totalRevenue = 0;
     let completedCount = 0;
 
-    orders.forEach(order => {
+    allOrders.forEach(order => {
         totalRevenue += parseFloat(order.total || 0);
         if (new Date(order.created_at).toDateString() === today) {
             todayCount++;
@@ -508,7 +465,6 @@ function updateStats(orders) {
         }
     });
 
-    $('#statTotalOrders').text(orders.length);
     $('#statTodayOrders').text(todayCount);
     $('#statRevenue').text('₹' + totalRevenue.toFixed(2));
     $('#statCompleted').text(completedCount);
@@ -557,7 +513,7 @@ function displayOrderModal(data) {
     items.forEach(item => {
         itemsHtml += `
             <tr>
-                <td>${item.product_name || 'Product'}</td>
+                <td>${(item.product_name || 'Product').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
                 <td>${item.quantity}</td>
                 <td>₹${parseFloat(item.price).toFixed(2)}</td>
                 <td>₹${(item.quantity * item.price).toFixed(2)}</td>
@@ -578,7 +534,7 @@ function displayOrderModal(data) {
             </div>
             <div class="detail-row">
                 <span class="detail-label">Customer:</span>
-                <span class="detail-value">${order.customer_name || 'Walk-in'}</span>
+                <span class="detail-value">${(order.customer_name || 'Walk-in').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Date:</span>
@@ -586,11 +542,11 @@ function displayOrderModal(data) {
             </div>
             <div class="detail-row">
                 <span class="detail-label">Cashier:</span>
-                <span class="detail-value">${order.cashier_name || 'N/A'}</span>
+                <span class="detail-value">${(order.cashier_name || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Payment Method:</span>
-                <span class="detail-value">${order.payment_method || 'N/A'}</span>
+                <span class="detail-value">${(order.payment_method || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Status:</span>
@@ -654,7 +610,7 @@ function generateReceipt(data) {
     items.forEach(item => {
         itemsHtml += `
             <tr>
-                <td>${(item.product_name || 'Product').replace(/"/g, '&quot;')}</td>
+                <td>${(item.product_name || 'Product').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
                 <td style="text-align: center;">${item.quantity}</td>
                 <td style="text-align: right;">₹${(item.quantity * item.price).toFixed(2)}</td>
             </tr>
@@ -695,8 +651,8 @@ function generateReceipt(data) {
         <div class="info">
             <div class="info-row"><span>Order #:</span> <strong>${order.order_number}</strong></div>
             <div class="info-row"><span>Date:</span> <strong>${new Date(order.created_at).toLocaleString()}</strong></div>
-            <div class="info-row"><span>Customer:</span> <strong>${(order.customer_name || 'Walk-in').replace(/"/g, '&quot;')}</strong></div>
-            <div class="info-row"><span>Cashier:</span> <strong>${(order.cashier_name || 'N/A').replace(/"/g, '&quot;')}</strong></div>
+            <div class="info-row"><span>Customer:</span> <strong>${(order.customer_name || 'Walk-in').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong></div>
+            <div class="info-row"><span>Cashier:</span> <strong>${(order.cashier_name || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong></div>
         </div>
         <div class="items">
             <strong style="font-size: 13px;">Items:</strong>
@@ -732,7 +688,7 @@ function generateReceipt(data) {
             </div>
         </div>
         <div class="footer">
-            <p><strong>Payment Method:</strong> ${(order.payment_method || 'N/A').replace(/"/g, '&quot;')}</p>
+            <p><strong>Payment Method:</strong> ${(order.payment_method || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
             <p>Thank you for your purchase!</p>
             <p>Printed on ${new Date().toLocaleString()}</p>
         </div>
