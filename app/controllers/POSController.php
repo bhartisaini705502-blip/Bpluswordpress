@@ -1014,8 +1014,12 @@ class POSController extends BaseController {
             
             // If product has no categories, return default
             if (empty($productCategories)) {
+                error_log("Product {$productId} has no categories, using default tax rate {$defaultTaxRate}");
                 return $defaultTaxRate;
             }
+            
+            // Convert category IDs to integers for strict comparison
+            $productCategories = array_map('intval', $productCategories);
             
             // Get all active tax rules ordered by priority
             $stmt = $db->query("
@@ -1028,21 +1032,24 @@ class POSController extends BaseController {
             
             // If no rules exist, return default
             if (empty($taxRules)) {
+                error_log("No tax rules found for product {$productId}, using default {$defaultTaxRate}");
                 return $defaultTaxRate;
             }
             
-            // Find first matching rule (highest priority wins)
-            // Optimized: Separate category and price rules for efficient matching
-            $categoryRuleIds = []; // Cache rule IDs by category for quick lookup
+            error_log("Product {$productId} categories: " . json_encode($productCategories) . ", checking " . count($taxRules) . " rules");
             
+            // Find first matching rule (highest priority wins)
             foreach ($taxRules as $rule) {
                 // Check category-based rules (use original price for category matching)
-                // Optimization: Check if product has ANY of the matching categories
                 if ($rule['rule_type'] === 'category' && $rule['category_id'] !== null) {
-                    // Use in_array for simple check (works for single category per rule)
-                    if (in_array($rule['category_id'], $productCategories)) {
-                        error_log("Tax rule matched for product {$productId}: Rule#{$rule['id']} applies {$rule['tax_rate']}% (category match)");
-                        return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
+                    // Ensure category_id is integer for strict comparison
+                    $ruleCategory = intval($rule['category_id']);
+                    
+                    // Check if ANY of product's categories match this rule's category
+                    if (in_array($ruleCategory, $productCategories, true)) {
+                        $matchedRate = floatval($rule['tax_rate']) / 100;
+                        error_log("TAX RULE MATCHED for product {$productId}: Rule#{$rule['id']} category_id={$ruleCategory} in [" . implode(',', $productCategories) . "], applying {$rule['tax_rate']}%");
+                        return $matchedRate;
                     }
                 }
                 
