@@ -423,47 +423,50 @@ function generateInvoiceHTML() {
     var items = selectedOrder.items || [];
     
     var html = '';
-    html += '<div class="invoice-header">';
-    html += '<h2>B-Plus POS</h2>';
-    html += '<p>Invoice Receipt</p>';
+    html += '<div style="max-width:80mm; margin:0 auto; font-family:Courier New,monospace; font-size:11px;">';
+    html += '<div style="text-align:center; border-bottom:2px dashed #000; padding-bottom:10px; margin-bottom:10px;">';
+    html += '<div style="font-size:18px; font-weight:bold; margin-bottom:5px;">B-Plus POS</div>';
+    html += '<div style="font-size:10px;">Receipt</div>';
     html += '</div>';
     
-    html += '<div class="invoice-info">';
-    html += '<div class="info-block"><label>Invoice #:</label><span>' + selectedOrder.order_number + '</span></div>';
-    html += '<div class="info-block"><label>Date:</label><span>' + new Date(selectedOrder.created_at).toLocaleString() + '</span></div>';
-    html += '<div class="info-block"><label>Cashier:</label><span>' + (selectedOrder.cashier_name || 'N/A') + '</span></div>';
-    html += '<div class="info-block"><label>Payment:</label><span>' + (selectedOrder.payment_method || 'N/A') + '</span></div>';
+    html += '<div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #000;">';
+    html += '<div style="display:flex; justify-content:space-between; margin-bottom:3px;"><span>Invoice #:</span><span>' + selectedOrder.order_number + '</span></div>';
+    html += '<div style="display:flex; justify-content:space-between; margin-bottom:3px;"><span>Date:</span><span>' + new Date(selectedOrder.created_at).toLocaleString() + '</span></div>';
+    html += '<div style="display:flex; justify-content:space-between; margin-bottom:3px;"><span>Cashier:</span><span>' + (selectedOrder.cashier_name || 'N/A') + '</span></div>';
     html += '</div>';
     
     if (items && items.length > 0) {
-        html += '<table class="items-table">';
-        html += '<thead><tr><th>Product</th><th style="text-align: center;">Qty</th><th style="text-align: right;">Price</th><th style="text-align: right;">Amount</th></tr></thead>';
+        html += '<table style="width:100%; font-size:10px; margin-bottom:10px; border-collapse:collapse;">';
+        html += '<thead><tr style="border-bottom:1px solid #000;"><th style="text-align:left; padding:5px 0;">Item</th><th style="text-align:right; padding:5px 0;">Qty</th><th style="text-align:right; padding:5px 0;">Amt</th></tr></thead>';
         html += '<tbody>';
         
         items.forEach(function(item) {
             var qty = parseFloat(item.quantity || 0);
             var price = parseFloat(item.price || 0);
             var amount = qty * price;
-            html += '<tr>';
-            html += '<td>' + (item.product_name || 'Product') + '</td>';
-            html += '<td style="text-align: center;">' + qty + '</td>';
-            html += '<td style="text-align: right;">₹' + price.toFixed(2) + '</td>';
-            html += '<td style="text-align: right;">₹' + amount.toFixed(2) + '</td>';
-            html += '</tr>';
+            html += '<tr><td style="padding:3px 0;"><div style="font-weight:bold;">' + (item.product_name || 'Product') + '</div>';
+            html += '<div style="font-size:9px; color:#666;">' + qty + ' x ₹' + price.toFixed(2) + '</div></td>';
+            html += '<td style="text-align:right; padding:3px 0;">' + qty + '</td>';
+            html += '<td style="text-align:right; padding:3px 0;">₹' + amount.toFixed(2) + '</td></tr>';
         });
         
         html += '</tbody></table>';
     }
     
-    html += '<div class="invoice-summary">';
-    html += '<div class="summary-row"><span>Subtotal</span><span style="text-align: right;">₹' + subtotal + '</span></div>';
-    html += '<div class="summary-row"><span>Discount</span><span style="text-align: right; color: #27ae60;">-₹' + discount + '</span></div>';
-    html += '<div class="summary-row"><span>Tax (GST)</span><span style="text-align: right;">₹' + tax + '</span></div>';
-    html += '<div class="summary-row total"><span>TOTAL</span><span style="text-align: right;">₹' + total + '</span></div>';
+    html += '<div style="border-top:1px dashed #000; padding-top:10px; margin-bottom:10px;">';
+    html += '<div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Subtotal:</span><span>₹' + subtotal + '</span></div>';
+    html += '<div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Discount:</span><span>-₹' + discount + '</span></div>';
+    html += '<div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Tax (GST):</span><span>₹' + tax + '</span></div>';
+    html += '<div style="display:flex; justify-content:space-between; margin-top:8px; padding-top:8px; border-top:2px solid #000; font-weight:bold; font-size:14px;"><span>TOTAL</span><span>₹' + total + '</span></div>';
     html += '</div>';
     
-    html += '<div class="invoice-footer">';
-    html += '<p>Thank you for your purchase!</p>';
+    html += '<div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #000; font-size:10px;">';
+    html += '<div style="display:flex; justify-content:space-between;"><span>Payment:</span><span>' + (selectedOrder.payment_method || 'N/A') + '</span></div>';
+    html += '</div>';
+    
+    html += '<div style="text-align:center; font-size:10px; margin-top:15px;">';
+    html += '<div>Thank you for your purchase!</div>';
+    html += '</div>';
     html += '</div>';
     
     return html;
@@ -486,39 +489,46 @@ function printInvoice(orderId) {
     var total = parseFloat(order.total || 0).toFixed(2);
     var items = order.items || [];
 
-    var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Invoice</title><style>';
-    html += 'body{font-family:Arial,sans-serif;margin:0;padding:20px;background:#fff}';
-    html += '.invoice{max-width:600px;margin:0 auto}';
-    html += '.header{text-align:center;margin-bottom:20px;border-bottom:2px solid #667eea;padding-bottom:15px}';
-    html += '.header h1{font-size:22px;margin:0;color:#333}';
-    html += '.header p{font-size:12px;margin:5px 0 0 0;color:#999}';
-    html += '.info{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:15px;font-size:12px}';
-    html += '.info-box{margin-bottom:8px}';
-    html += '.info-box strong{display:block;color:#333}';
-    html += '.info-box span{color:#666}';
-    html += '.items-table{width:100%;margin:15px 0;font-size:12px;border-collapse:collapse}';
-    html += '.items-table th{background:#f0f0f0;padding:8px;text-align:left;font-weight:600;border-bottom:2px solid #ddd}';
-    html += '.items-table td{padding:8px;border-bottom:1px solid #f0f0f0}';
-    html += '.amount{text-align:right}';
-    html += '.summary{background:#f8f8f8;padding:12px;margin:15px 0;font-size:12px;border-radius:4px}';
-    html += '.summary-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}';
-    html += '.total-row{border-top:2px solid #667eea;padding-top:8px;margin-top:8px;font-weight:700;font-size:14px;color:#667eea}';
-    html += '.footer{text-align:center;margin-top:20px;padding-top:12px;border-top:1px solid #ddd;font-size:11px;color:#999}';
-    html += '@media print{body{padding:0}}';
+    var html = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Receipt - ' + order.order_number + '</title><style>';
+    html += '@media print { body { margin:0; padding:0; background:white; } .no-print { display:none !important; } .receipt-container { box-shadow:none; margin:0; padding:5mm; background:white; } @page { margin:0; size:80mm auto; } }';
+    html += '@media print and (max-width:58mm) { @page { size:58mm auto; } body { font-size:9px; } .receipt-container { max-width:58mm; } .store-name { font-size:14px; } .items-table { font-size:8px; } }';
+    html += '* { margin:0; padding:0; box-sizing:border-box; }';
+    html += 'body { font-family:"Courier New", monospace; background:#f5f5f5; padding:20px; }';
+    html += '.receipt-container { max-width:80mm; margin:0 auto; background:white; padding:10mm; box-shadow:0 0 10px rgba(0,0,0,0.1); }';
+    html += '.receipt-header { text-align:center; border-bottom:2px dashed #000; padding-bottom:10px; margin-bottom:10px; }';
+    html += '.store-name { font-size:18px; font-weight:bold; margin-bottom:5px; }';
+    html += '.store-details { font-size:10px; line-height:1.4; }';
+    html += '.receipt-info { font-size:11px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #000; }';
+    html += '.receipt-info div { display:flex; justify-content:space-between; margin-bottom:3px; }';
+    html += '.items-table { width:100%; font-size:10px; margin-bottom:10px; border-collapse:collapse; }';
+    html += '.items-table th { text-align:left; border-bottom:1px solid #000; padding:5px 0; }';
+    html += '.items-table td { padding:5px 0; vertical-align:top; }';
+    html += '.item-name { font-weight:bold; }';
+    html += '.item-details { font-size:9px; color:#666; }';
+    html += '.text-right { text-align:right; }';
+    html += '.totals { border-top:1px dashed #000; padding-top:10px; margin-bottom:10px; }';
+    html += '.totals div { display:flex; justify-content:space-between; margin-bottom:5px; font-size:11px; }';
+    html += '.totals .grand-total { font-size:14px; font-weight:bold; border-top:2px solid #000; padding-top:8px; margin-top:8px; }';
+    html += '.payment-info { font-size:11px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed #000; }';
+    html += '.footer { text-align:center; font-size:10px; margin-top:15px; }';
+    html += '.footer-message { font-style:italic; margin-top:10px; }';
     html += '</style></head><body>';
-    html += '<div class="invoice">';
-    html += '<div class="header"><h1>B-Plus POS</h1><p>Invoice Receipt</p></div>';
     
-    html += '<div class="info">';
-    html += '<div class="info-box"><strong>Invoice #:</strong><span>' + order.order_number + '</span></div>';
-    html += '<div class="info-box"><strong>Date:</strong><span>' + new Date(order.created_at).toLocaleString() + '</span></div>';
-    html += '<div class="info-box"><strong>Cashier:</strong><span>' + (order.cashier_name || 'N/A') + '</span></div>';
-    html += '<div class="info-box"><strong>Payment:</strong><span>' + (order.payment_method || 'N/A') + '</span></div>';
+    html += '<div class="receipt-container">';
+    html += '<div class="receipt-header">';
+    html += '<div class="store-name">B-Plus POS</div>';
+    html += '<div class="store-details">Receipt</div>';
+    html += '</div>';
+    
+    html += '<div class="receipt-info">';
+    html += '<div><span>Invoice #:</span><span>' + order.order_number + '</span></div>';
+    html += '<div><span>Date:</span><span>' + new Date(order.created_at).toLocaleString() + '</span></div>';
+    html += '<div><span>Cashier:</span><span>' + (order.cashier_name || 'N/A') + '</span></div>';
     html += '</div>';
     
     if (items && items.length > 0) {
         html += '<table class="items-table">';
-        html += '<thead><tr><th>Product</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Price</th><th style="text-align:right;">Amount</th></tr></thead>';
+        html += '<thead><tr><th colspan="2">Item</th><th class="text-right">Qty</th><th class="text-right">Amount</th></tr></thead>';
         html += '<tbody>';
         
         items.forEach(function(item) {
@@ -526,26 +536,30 @@ function printInvoice(orderId) {
             var price = parseFloat(item.price || 0);
             var amount = qty * price;
             html += '<tr>';
-            html += '<td>' + (item.product_name || 'Product') + '</td>';
-            html += '<td style="text-align:center;">' + qty + '</td>';
-            html += '<td style="text-align:right;">₹' + price.toFixed(2) + '</td>';
-            html += '<td style="text-align:right;">₹' + amount.toFixed(2) + '</td>';
+            html += '<td colspan="2"><span class="item-name">' + (item.product_name || 'Product') + '</span>';
+            html += '<br><span class="item-details">' + qty + ' x ₹' + price.toFixed(2) + '</span></td>';
+            html += '<td class="text-right">' + qty + '</td>';
+            html += '<td class="text-right">₹' + amount.toFixed(2) + '</td>';
             html += '</tr>';
         });
         
         html += '</tbody></table>';
     }
     
-    html += '<div class="summary">';
-    html += '<div class="summary-row"><span>Subtotal</span><span style="text-align:right;">₹' + subtotal + '</span></div>';
-    html += '<div class="summary-row"><span>Discount</span><span style="text-align:right;color:#27ae60;">-₹' + discount + '</span></div>';
-    html += '<div class="summary-row"><span>Tax (GST)</span><span style="text-align:right;">₹' + tax + '</span></div>';
-    html += '<div class="summary-row total-row"><span>TOTAL</span><span style="text-align:right;">₹' + total + '</span></div>';
+    html += '<div class="totals">';
+    html += '<div><span>Subtotal:</span><span class="text-right">₹' + subtotal + '</span></div>';
+    html += '<div><span>Discount:</span><span class="text-right">-₹' + discount + '</span></div>';
+    html += '<div><span>Tax (GST):</span><span class="text-right">₹' + tax + '</span></div>';
+    html += '<div class="grand-total"><span>TOTAL</span><span class="text-right">₹' + total + '</span></div>';
+    html += '</div>';
+    
+    html += '<div class="payment-info">';
+    html += '<div><span>Payment:</span><span>' + (order.payment_method || 'N/A') + '</span></div>';
     html += '</div>';
     
     html += '<div class="footer">';
-    html += '<p>Thank you for your purchase!</p>';
-    html += '<p>Printed: ' + new Date().toLocaleString() + '</p>';
+    html += '<div>Thank you for your purchase!</div>';
+    html += '<div class="footer-message">Printed: ' + new Date().toLocaleString() + '</div>';
     html += '</div>';
     
     html += '</div>';
