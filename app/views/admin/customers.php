@@ -706,7 +706,6 @@
         // Load customers
         function loadCustomers(page = 1) {
             if (!page || page < 1) page = 1;
-            currentPage = page;
             const offset = (page - 1) * itemsPerPage;
 
             $.ajax({
@@ -719,9 +718,10 @@
                 },
                 success: function(response) {
                     if (response.success) {
+                        currentPage = page;
                         displayCustomers(response.customers || []);
                         if (response.pagination) {
-                            displayPagination(response.pagination, page);
+                            displayPagination(response.pagination);
                         }
                     }
                 },
@@ -750,13 +750,13 @@
 
             customers.forEach(customer => {
                 const joinDate = new Date(customer.created_at).toLocaleDateString();
-                const name = customer.first_name + ' ' + customer.last_name;
+                const name = (customer.first_name || '') + ' ' + (customer.last_name || '');
 
                 tbody.append(`
                     <tr>
                         <td><strong>#${customer.id}</strong></td>
                         <td>
-                            <div class="customer-name">${escapeHtml(name)}</div>
+                            <div class="customer-name">${escapeHtml(name.trim())}</div>
                             <div class="customer-email">${escapeHtml(customer.username || '')}</div>
                         </td>
                         <td>${escapeHtml(customer.email || 'N/A')}</td>
@@ -782,7 +782,7 @@
         }
 
         // Display pagination
-        function displayPagination(pagination, currentPageNum) {
+        function displayPagination(pagination) {
             const wrapper = $('#paginationWrapper');
             wrapper.empty();
 
@@ -790,16 +790,16 @@
 
             let html = '<ul class="pagination">';
 
-            if (currentPageNum > 1) {
-                html += `<li><a class="page-link" href="javascript:loadCustomers(${currentPageNum - 1})">← Previous</a></li>`;
+            if (currentPage > 1) {
+                html += `<li><a class="page-link" href="javascript:loadCustomers(${currentPage - 1})">← Previous</a></li>`;
             }
 
             for (let i = 1; i <= pagination.total_pages; i++) {
-                html += `<li><a class="page-link ${i === currentPageNum ? 'active' : ''}" href="javascript:loadCustomers(${i})">${i}</a></li>`;
+                html += `<li><a class="page-link ${i === currentPage ? 'active' : ''}" href="javascript:loadCustomers(${i})">${i}</a></li>`;
             }
 
-            if (currentPageNum < pagination.total_pages) {
-                html += `<li><a class="page-link" href="javascript:loadCustomers(${currentPageNum + 1})">Next →</a></li>`;
+            if (currentPage < pagination.total_pages) {
+                html += `<li><a class="page-link" href="javascript:loadCustomers(${currentPage + 1})">Next →</a></li>`;
             }
 
             html += '</ul>';
