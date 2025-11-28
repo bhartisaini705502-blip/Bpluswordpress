@@ -1061,12 +1061,16 @@
                 </h2>
             </div>
 
-            <!-- Customer Info -->
+            <!-- Customer Info with Store Credits -->
             <div class="customer-info-box" id="selectedCustomerBox" style="display: none;">
                 <div class="selected-customer">
                     <div>
                         <div class="customer-name" id="selectedCustomerName">--</div>
                         <div class="customer-email" id="selectedCustomerEmail">--</div>
+                        <div id="storeCreditDisplay" style="margin-top: 6px; padding: 6px; background: #fff3cd; border-radius: 4px; font-size: 12px; display: none;">
+                            <strong style="color: #856404;">Store Credit: ₹<span id="availableCredit">0.00</span></strong>
+                            <button type="button" class="btn btn-sm btn-link p-0 float-end" onclick="toggleStoreCreditApplication()" style="font-size: 10px;">Apply</button>
+                        </div>
                     </div>
                     <button class="cart-item-remove" onclick="clearSelectedCustomer()">
                         <i class="fas fa-times"></i>
@@ -1158,11 +1162,16 @@
 
                     <div class="payment-method-select">
                         <label class="form-label small mb-1"><i class="fas fa-credit-card"></i> Payment Method</label>
-                        <select id="paymentMethod">
+                        <select id="paymentMethod" onchange="updatePaymentDisplay()">
                             <option value="cash">💵 Cash</option>
                             <option value="card">💳 Card</option>
                             <option value="upi">📱 UPI</option>
+                            <option value="store_credit">🎁 Store Credit</option>
                         </select>
+                    </div>
+                    <div id="storeCreditPaymentBox" style="display: none; margin-top: 8px; padding: 8px; background: #e7f3ff; border-radius: 4px; border-left: 3px solid #0066cc;">
+                        <small style="color: #0066cc;"><strong>Available: ₹<span id="creditAvailable">0.00</span></strong></small><br>
+                        <small style="color: #0066cc;">Amount to use: ₹<span id="creditToUse">0.00</span></small>
                     </div>
                 </div>
 
@@ -1179,6 +1188,10 @@
                     <div class="total-item">
                         <span class="total-label">Tax</span>
                         <span class="total-value" id="cartTax">₹0.00</span>
+                    </div>
+                    <div id="storeCreditRowDisplay" class="total-item" style="display: none;">
+                        <span class="total-label">Store Credit</span>
+                        <span class="total-value" id="cartStoreCredit">-₹0.00</span>
                     </div>
                     <div class="total-item highlight">
                         <span class="total-label">Total</span>
