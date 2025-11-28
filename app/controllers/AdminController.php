@@ -625,6 +625,155 @@ class AdminController extends BaseController {
     }
     
     /**
+     * Process Return/Exchange
+     */
+    public function processReturn() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        $db = Database::getInstance();
+        
+        try {
+            $returnNumber = 'RET-' . date('YmdHis') . '-' . rand(1000, 9999);
+            
+            $stmt = $db->query("
+                INSERT INTO pos_returns (
+                    order_id, return_type, return_reason, refund_amount, 
+                    refund_method, return_number, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'pending', NOW())
+            ", [
+                $data['order_id'],
+                $data['return_type'],
+                $data['return_reason'],
+                $data['refund_amount'],
+                $data['refund_method'],
+                $returnNumber
+            ]);
+            
+            $this->json(['success' => true, 'message' => 'Return processed successfully', 'return_number' => $returnNumber]);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Approve Return
+     */
+    public function approveReturn() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        $returnId = (int) ($data['return_id'] ?? 0);
+        
+        if (!$returnId) {
+            $this->json(['success' => false, 'message' => 'Return ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $db->query("UPDATE pos_returns SET status = 'approved' WHERE id = ?", [$returnId]);
+            $this->json(['success' => true, 'message' => 'Return approved']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Reject Return
+     */
+    public function rejectReturn() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        $returnId = (int) ($data['return_id'] ?? 0);
+        $reason = sanitize($data['reason'] ?? '');
+        
+        if (!$returnId) {
+            $this->json(['success' => false, 'message' => 'Return ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $db->query("UPDATE pos_returns SET status = 'rejected', notes = ? WHERE id = ?", [$reason, $returnId]);
+            $this->json(['success' => true, 'message' => 'Return rejected']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Process Refund
+     */
+    public function processRefund() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        $returnId = (int) ($data['return_id'] ?? 0);
+        
+        if (!$returnId) {
+            $this->json(['success' => false, 'message' => 'Return ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $db->query("UPDATE pos_returns SET status = 'completed' WHERE id = ?", [$returnId]);
+            $this->json(['success' => true, 'message' => 'Refund processed']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Get Return Details
+     */
+    public function getReturnDetails() {
+        $this->requireAuth();
+        
+        $returnId = (int) getQuery('id', 0);
+        if (!$returnId) {
+            $this->json(['success' => false, 'message' => 'Return ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $prefix = $db->getPrefix();
+            
+            $stmt = $db->query("
+                SELECT r.*, o.order_number as original_order_number, c.display_name as customer_name
+                FROM pos_returns r
+                LEFT JOIN pos_orders o ON r.order_id = o.id
+                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
+                WHERE r.id = ?
+            ", [$returnId]);
+            $return = $stmt->fetch();
+            
+            if ($return) {
+                $this->json(['success' => true, 'return' => $return]);
+            } else {
+                $this->json(['success' => false, 'message' => 'Return not found'], 404);
+            }
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
      * Returns Management
      */
     public function returns() {

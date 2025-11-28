@@ -357,15 +357,13 @@ function loadOrderForReturn() {
         return;
     }
     
-    // Show loading
     document.getElementById('returnOrderDetails').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
     
-    // Fetch order from API
-    fetch(`/api/orders?search=${orderNumber}`)
+    fetch(`/api/order?search=${encodeURIComponent(orderNumber)}`)
         .then(response => response.json())
         .then(data => {
-            if (data.success && data.orders && data.orders.length > 0) {
-                returnOrderData = data.orders[0];
+            if (data.success && data.order) {
+                returnOrderData = data.order;
                 displayReturnOrderDetails();
                 loadReturnItems();
             } else {
@@ -374,8 +372,8 @@ function loadOrderForReturn() {
             }
         })
         .catch(error => {
-            document.getElementById('returnOrderDetails').innerHTML = '<span class="text-danger">Error loading order</span>';
-            console.error(error);
+            document.getElementById('returnOrderDetails').innerHTML = '<span class="text-danger">Error: ' + error.message + '</span>';
+            console.error('Error:', error);
         });
 }
 
@@ -433,17 +431,30 @@ function submitNewReturn() {
         return;
     }
     
-    alert(`✅ Return Processed Successfully!
-
-Order: ${returnOrderData.order_number}
-Refund Amount: ₹${amount.toFixed(2)}
-Method: ${method}
-Reason: ${reason}
-
-The refund will be processed and the customer will be notified.`);
-    
-    bootstrap.Modal.getInstance(document.getElementById('newReturnModal')).hide();
-    setTimeout(() => location.reload(), 1500);
+    fetch('/admin/process-return', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            order_id: returnOrderData.id,
+            order_number: returnOrderData.order_number,
+            return_type: 'return',
+            return_reason: reason,
+            refund_amount: amount,
+            refund_method: method,
+            notes: notes
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Return Processed Successfully!\n\nOrder: ' + returnOrderData.order_number + '\nRefund Amount: ₹' + amount.toFixed(2) + '\nMethod: ' + method);
+            bootstrap.Modal.getInstance(document.getElementById('newReturnModal')).hide();
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            alert('Error: ' + (data.message || 'Failed to process return'));
+        }
+    })
+    .catch(e => alert('Error: ' + e.message));
 }
 
 // EXCHANGE WORKFLOW FUNCTIONS
@@ -470,11 +481,11 @@ function loadOrderForExchange() {
     
     document.getElementById('exchangeOrderDetails').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
     
-    fetch(`/api/orders?search=${orderNumber}`)
+    fetch(`/api/order?search=${encodeURIComponent(orderNumber)}`)
         .then(response => response.json())
         .then(data => {
-            if (data.success && data.orders && data.orders.length > 0) {
-                exchangeOrderData = data.orders[0];
+            if (data.success && data.order) {
+                exchangeOrderData = data.order;
                 displayExchangeOrderDetails();
                 loadExchangeItems();
             } else {
@@ -483,8 +494,8 @@ function loadOrderForExchange() {
             }
         })
         .catch(error => {
-            document.getElementById('exchangeOrderDetails').innerHTML = '<span class="text-danger">Error loading order</span>';
-            console.error(error);
+            document.getElementById('exchangeOrderDetails').innerHTML = '<span class="text-danger">Error: ' + error.message + '</span>';
+            console.error('Error:', error);
         });
 }
 
@@ -535,7 +546,7 @@ function searchReplacementProducts() {
     
     document.getElementById('replacementProductsList').innerHTML = '<div class="spinner-border"></div> Searching...';
     
-    fetch(`/api/products?search=${searchTerm}`)
+    fetch(`/api/products?search=${encodeURIComponent(searchTerm)}`)
         .then(response => response.json())
         .then(data => {
             if (data.success && data.products && data.products.length > 0) {
@@ -545,7 +556,7 @@ function searchReplacementProducts() {
             }
         })
         .catch(error => {
-            document.getElementById('replacementProductsList').innerHTML = '<div class="alert alert-danger">Error searching products</div>';
+            document.getElementById('replacementProductsList').innerHTML = '<div class="alert alert-danger">Error searching products: ' + error.message + '</div>';
             console.error(error);
         });
 }
@@ -602,43 +613,90 @@ function submitNewExchange() {
         return;
     }
     
-    alert(`✅ Exchange Processed Successfully!
-
-Original Order: ${exchangeOrderData.order_number}
-Replacement Product: ${selectedReplacementProduct.name}
-Price Adjustment: ${priceDiff >= 0 ? '+' : ''}₹${priceDiff.toFixed(2)}
-Reason: ${reason}
-
-The exchange order has been created and customer will be notified.`);
-    
-    bootstrap.Modal.getInstance(document.getElementById('newExchangeModal')).hide();
-    setTimeout(() => location.reload(), 1500);
+    fetch('/admin/process-return', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            order_id: exchangeOrderData.id,
+            order_number: exchangeOrderData.order_number,
+            return_type: 'exchange',
+            return_reason: reason,
+            refund_amount: priceDiff,
+            refund_method: priceDiff > 0 ? 'cash' : 'store_credit',
+            replacement_product_id: selectedReplacementProduct.id,
+            notes: notes
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Exchange Processed Successfully!\n\nOriginal Order: ' + exchangeOrderData.order_number + '\nReplacement: ' + selectedReplacementProduct.name + '\nPrice Adjustment: ' + (priceDiff >= 0 ? '+' : '') + '₹' + priceDiff.toFixed(2));
+            bootstrap.Modal.getInstance(document.getElementById('newExchangeModal')).hide();
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            alert('Error: ' + (data.message || 'Failed to process exchange'));
+        }
+    })
+    .catch(e => alert('Error: ' + e.message));
 }
 
 // OTHER FUNCTIONS
 function viewReturn(id) {
-    alert(`Return ID: ${id}\n\nDetailed view will show:\n- Order details\n- Items being returned\n- Images/proof\n- Customer information\n- Refund status\n\nThis feature can be enhanced to show a detailed modal with all return information.`);
+    if (confirm('Load detailed return information?')) {
+        fetch('/admin/get-return-details?id=' + id)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success && data.return) {
+                    const ret = data.return;
+                    alert(`Return #${ret.return_number}\n\nOrder: ${ret.original_order_number}\nCustomer: ${ret.customer_name}\nType: ${ret.return_type}\nReason: ${ret.return_reason}\nAmount: ₹${ret.refund_amount}\nStatus: ${ret.status}\nMethod: ${ret.refund_method}\nDate: ${ret.created_at}`);
+                }
+            });
+    }
 }
 
 function approveReturn(id) {
     if (confirm('Approve this return request?')) {
-        alert(`Return #${id} approved!\n\nNext: Process refund or arrange exchange.`);
-        location.reload();
+        fetch('/admin/approve-return', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({return_id: id})
+        })
+        .then(r => r.json())
+        .then(data => {
+            alert(data.success ? '✅ Return approved!' : 'Error: ' + data.message);
+            if (data.success) location.reload();
+        });
     }
 }
 
 function rejectReturn(id) {
     const reason = prompt('Enter rejection reason:');
     if (reason) {
-        alert(`Return #${id} rejected.\nReason: ${reason}`);
-        location.reload();
+        fetch('/admin/reject-return', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({return_id: id, reason: reason})
+        })
+        .then(r => r.json())
+        .then(data => {
+            alert(data.success ? '✅ Return rejected' : 'Error: ' + data.message);
+            if (data.success) location.reload();
+        });
     }
 }
 
 function processRefund(id) {
     if (confirm('Process refund for this return?')) {
-        alert(`Refund processed for Return #${id}`);
-        location.reload();
+        fetch('/admin/process-refund', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({return_id: id})
+        })
+        .then(r => r.json())
+        .then(data => {
+            alert(data.success ? '✅ Refund processed' : 'Error: ' + data.message);
+            if (data.success) location.reload();
+        });
     }
 }
 
