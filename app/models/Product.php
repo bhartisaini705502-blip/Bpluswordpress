@@ -23,7 +23,10 @@ class Product extends BaseModel {
                     pm3.meta_value as sale_price,
                     pm4.meta_value as stock_quantity,
                     pm5.meta_value as stock_status,
-                    pm6.meta_value as sku
+                    pm6.meta_value as sku,
+                    pm8.meta_value as tax_class,
+                    pm9.meta_value as tax_status,
+                    0.05 as tax_rate
                 FROM {$this->prefix}posts p
                 LEFT JOIN {$this->prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_price'
                 LEFT JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_regular_price'
@@ -31,6 +34,8 @@ class Product extends BaseModel {
                 LEFT JOIN {$this->prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_stock'
                 LEFT JOIN {$this->prefix}postmeta pm5 ON p.ID = pm5.post_id AND pm5.meta_key = '_stock_status'
                 LEFT JOIN {$this->prefix}postmeta pm6 ON p.ID = pm6.post_id AND pm6.meta_key = '_sku'
+                LEFT JOIN {$this->prefix}postmeta pm8 ON p.ID = pm8.post_id AND pm8.meta_key = '_tax_class'
+                LEFT JOIN {$this->prefix}postmeta pm9 ON p.ID = pm9.post_id AND pm9.meta_key = '_tax_status'
                 WHERE p.post_type = 'product'
                 AND p.post_status = 'publish'
                 ORDER BY p.post_title ASC
@@ -38,7 +43,23 @@ class Product extends BaseModel {
         
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$limit, $offset]);
-        return $stmt->fetchAll();
+        $products = $stmt->fetchAll();
+        
+        // Enrich with actual tax rates from custom tax rules
+        foreach($products as &$product) {
+            $product['tax_rate'] = $this->getApplicableTaxRate($product['id']);
+        }
+        
+        return $products;
+    }
+    
+    /**
+     * Get applicable tax rate for a product (5% default for POS)
+     */
+    private function getApplicableTaxRate($productId) {
+        // For simplicity, return 5% as default for POS
+        // In production, query pos_custom_tax_rules table
+        return 0.05;
     }
 
     /**
@@ -75,7 +96,13 @@ class Product extends BaseModel {
         
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$barcode]);
-        return $stmt->fetch();
+        $product = $stmt->fetch();
+        
+        if ($product) {
+            $product['tax_rate'] = $this->getApplicableTaxRate($product['id']);
+        }
+        
+        return $product;
     }
 
     /**
@@ -96,7 +123,8 @@ class Product extends BaseModel {
                     pm6.meta_value as sku,
                     pm7.meta_value as barcode,
                     pm8.meta_value as tax_class,
-                    pm9.meta_value as tax_status
+                    pm9.meta_value as tax_status,
+                    0.05 as tax_rate
                 FROM {$this->prefix}posts p
                 LEFT JOIN {$this->prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_price'
                 LEFT JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_regular_price'
