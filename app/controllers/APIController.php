@@ -1583,16 +1583,40 @@ class APIController extends BaseController {
      */
     public function getOrder($orderId) {
         try {
-            require_once ROOT_PATH . '/app/models/Order.php';
-            $orderModel = new Order();
+            $db = Database::getInstance();
+            $prefix = $db->getPrefix();
             
-            $order = $orderModel->getOrder($orderId);
+            // Get order from pos_orders table
+            $stmt = $db->query("
+                SELECT 
+                    o.*,
+                    u.display_name as cashier_name,
+                    c.display_name as customer_name
+                FROM pos_orders o
+                LEFT JOIN {$prefix}users u ON o.user_id = u.ID
+                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
+                WHERE o.id = ?
+                LIMIT 1
+            ", [$orderId]);
+            
+            $order = $stmt->fetch();
             if (!$order) {
                 $this->json(['success' => false, 'message' => 'Order not found'], 404);
                 return;
             }
             
-            $items = $orderModel->getOrderItems($orderId);
+            // Get order items from pos_order_items table
+            $stmt = $db->query("
+                SELECT 
+                    oi.*,
+                    p.post_title as product_name
+                FROM pos_order_items oi
+                LEFT JOIN {$prefix}posts p ON oi.product_id = p.ID
+                WHERE oi.order_id = ?
+                ORDER BY oi.id ASC
+            ", [$orderId]);
+            
+            $items = $stmt->fetchAll();
             
             $this->json([
                 'success' => true,

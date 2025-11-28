@@ -522,12 +522,15 @@ function displayOrderModal(data) {
     `;
 
     items.forEach(item => {
+        const price = parseFloat(item.price) || 0;
+        const qty = parseFloat(item.quantity) || 0;
+        const itemTotal = price * qty;
         itemsHtml += `
             <tr>
                 <td>${(item.product_name || 'Product').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
-                <td>${item.quantity}</td>
-                <td>₹${parseFloat(item.price).toFixed(2)}</td>
-                <td>₹${(item.quantity * item.price).toFixed(2)}</td>
+                <td>${qty}</td>
+                <td>₹${price.toFixed(2)}</td>
+                <td>₹${itemTotal.toFixed(2)}</td>
             </tr>
         `;
     });
@@ -536,6 +539,11 @@ function displayOrderModal(data) {
             </tbody>
         </table>
     `;
+
+    const subtotal = parseFloat(order.subtotal) || 0;
+    const discount = parseFloat(order.discount_amount) || 0;
+    const tax = parseFloat(order.tax_amount) || 0;
+    const total = parseFloat(order.total) || 0;
 
     const html = `
         <div class="detail-section">
@@ -561,7 +569,7 @@ function displayOrderModal(data) {
             </div>
             <div class="detail-row">
                 <span class="detail-label">Status:</span>
-                <span class="detail-value"><span class="badge badge-${order.order_status}">${order.order_status}</span></span>
+                <span class="detail-value"><span class="badge badge-${order.order_status || 'pending'}">${order.order_status || 'pending'}</span></span>
             </div>
         </div>
 
@@ -571,19 +579,19 @@ function displayOrderModal(data) {
         <div class="summary-box">
             <div class="summary-item">
                 <span>Subtotal:</span>
-                <strong>₹${parseFloat(order.subtotal).toFixed(2)}</strong>
+                <strong>₹${subtotal.toFixed(2)}</strong>
             </div>
             <div class="summary-item">
                 <span>Discount:</span>
-                <strong style="color: #27ae60;">-₹${parseFloat(order.discount_amount).toFixed(2)}</strong>
+                <strong style="color: #27ae60;">-₹${discount.toFixed(2)}</strong>
             </div>
             <div class="summary-item">
                 <span>Tax:</span>
-                <strong>₹${parseFloat(order.tax_amount).toFixed(2)}</strong>
+                <strong>₹${tax.toFixed(2)}</strong>
             </div>
             <div class="summary-item" style="border-top: 2px solid #ddd; padding-top: 8px; grid-column: 1 / -1;">
                 <span style="font-weight: 700; font-size: 16px;">Total:</span>
-                <strong style="font-size: 18px; color: #667eea;">₹${parseFloat(order.total).toFixed(2)}</strong>
+                <strong style="font-size: 18px; color: #667eea;">₹${total.toFixed(2)}</strong>
             </div>
         </div>
     `;
@@ -627,11 +635,14 @@ function generateReceipt(data) {
 
     let itemsHtml = '';
     items.forEach(item => {
+        const price = parseFloat(item.price) || 0;
+        const qty = parseFloat(item.quantity) || 0;
+        const itemTotal = price * qty;
         itemsHtml += `
             <tr>
                 <td>${(item.product_name || 'Product').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
-                <td style="text-align: center;">${item.quantity}</td>
-                <td style="text-align: right;">₹${(item.quantity * item.price).toFixed(2)}</td>
+                <td style="text-align: center;">${qty}</td>
+                <td style="text-align: right;">₹${itemTotal.toFixed(2)}</td>
             </tr>
         `;
     });
