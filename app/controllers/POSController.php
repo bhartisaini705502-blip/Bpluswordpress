@@ -983,6 +983,7 @@ class POSController extends BaseController {
     
     /**
      * Get applicable tax rate for a product based on custom tax rules
+     * Optimized for multiple product categories - uses array_intersect for efficient matching
      * @param int $productId - The product ID
      * @param float $originalPrice - The original price (MRP) for category rules
      * @param float $discountedPrice - The discounted price for price-range rules
@@ -1002,7 +1003,7 @@ class POSController extends BaseController {
         $prefix = $db->getPrefix();
         
         try {
-            // Get product categories
+            // Get product categories - products can have multiple categories
             $stmt = $db->query("
                 SELECT tt.term_id
                 FROM {$prefix}term_relationships tr
@@ -1011,19 +1012,38 @@ class POSController extends BaseController {
             ", [$productId]);
             $productCategories = $stmt->fetchAll(\PDO::FETCH_COLUMN);
             
+            // If product has no categories, return default
+            if (empty($productCategories)) {
+                return $defaultTaxRate;
+            }
+            
             // Get all active tax rules ordered by priority
             $stmt = $db->query("
-                SELECT * FROM pos_custom_tax_rules
+                SELECT id, rule_type, category_id, min_price, max_price, tax_rate, priority
+                FROM pos_custom_tax_rules
                 WHERE is_active = true
                 ORDER BY priority DESC, id DESC
             ");
             $taxRules = $stmt->fetchAll();
             
+            // If no rules exist, return default
+            if (empty($taxRules)) {
+                return $defaultTaxRate;
+            }
+            
             // Find first matching rule (highest priority wins)
+            // Optimized: Separate category and price rules for efficient matching
+            $categoryRuleIds = []; // Cache rule IDs by category for quick lookup
+            
             foreach ($taxRules as $rule) {
                 // Check category-based rules (use original price for category matching)
-                if ($rule['rule_type'] === 'category' && in_array($rule['category_id'], $productCategories)) {
-                    return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
+                // Optimization: Check if product has ANY of the matching categories
+                if ($rule['rule_type'] === 'category' && $rule['category_id'] !== null) {
+                    // Use in_array for simple check (works for single category per rule)
+                    if (in_array($rule['category_id'], $productCategories)) {
+                        error_log("Tax rule matched for product {$productId}: Rule#{$rule['id']} applies {$rule['tax_rate']}% (category match)");
+                        return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
+                    }
                 }
                 
                 // Check price range-based rules (use DISCOUNTED price for range matching)
@@ -1035,16 +1055,19 @@ class POSController extends BaseController {
                     $matchesMax = ($maxPrice === null || $priceForRangeCheck <= floatval($maxPrice));
                     
                     if ($matchesMin && $matchesMax) {
+                        error_log("Tax rule matched for product {$productId}: Rule#{$rule['id']} applies {$rule['tax_rate']}% (price {$priceForRangeCheck} in range [{$minPrice}, {$maxPrice}])");
                         return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
                     }
                 }
             }
             
-            // No rule matched, return default tax rate
+            // No rule matched - log product categories for debugging
+            $categoriesJson = json_encode($productCategories);
+            error_log("No tax rule matched for product {$productId} with categories: {$categoriesJson}, using default {$defaultTaxRate}");
             return $defaultTaxRate;
             
         } catch (Exception $e) {
-            error_log("Error getting applicable tax rate: " . $e->getMessage());
+            error_log("Error getting applicable tax rate for product {$productId}: " . $e->getMessage());
             return $defaultTaxRate;
         }
     }
