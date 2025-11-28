@@ -1886,8 +1886,17 @@
                     tax_class: product.tax_class || '',
                     tax_status: product.tax_status || 'taxable',
                     quantity: 1,
-                    item_discount: 0 // Additional cashier discount
+                    item_discount: 0, // Additional cashier discount
+                    tax_rate: null // Will be fetched from server
                 };
+                
+                // Fetch applicable tax rate from server
+                fetchProductTaxRate(product.id, function(taxRate) {
+                    if (taxRate !== null && cart[product.id]) {
+                        cart[product.id].tax_rate = taxRate;
+                        updateCartDisplay();
+                    }
+                });
             }
 
             updateCartDisplay();
