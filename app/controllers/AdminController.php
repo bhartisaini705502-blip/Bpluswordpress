@@ -427,6 +427,20 @@ class AdminController extends BaseController {
         ");
         $orders = $stmt->fetchAll();
         
+        // Fetch order items for each order
+        foreach ($orders as &$order) {
+            $stmt = $db->query("
+                SELECT 
+                    oi.*,
+                    p.post_title as product_name
+                FROM pos_order_items oi
+                LEFT JOIN {$prefix}posts p ON oi.product_id = p.ID
+                WHERE oi.order_id = ?
+                ORDER BY oi.id ASC
+            ", [$order['id']]);
+            $order['items'] = $stmt->fetchAll();
+        }
+        
         $this->view('admin/orders', [
             'title' => 'Order Management',
             'orders' => $orders
