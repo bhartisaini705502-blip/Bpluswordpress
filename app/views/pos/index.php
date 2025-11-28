@@ -1188,6 +1188,9 @@
 
                 <!-- Row 3: Process Payment & Split Payment -->
                 <div class="cart-row-3">
+                    <button class="btn btn-outline-warning w-100 mb-2" onclick="openCashierReturns()" title="Process Returns & Exchanges">
+                        <i class="fas fa-undo"></i> Returns/Exchange
+                    </button>
                     <button class="checkout-btn-half" id="checkoutBtn" disabled onclick="processCheckout()">
                         <i class="fas fa-check-circle"></i> Process Payment
                     </button>
@@ -2846,6 +2849,197 @@
         function formatPrice(price) {
             return parseFloat(price).toFixed(2);
         }
+
+        // ===== CASHIER RETURN/EXCHANGE FUNCTIONS =====
+        let cashierOrderData = null;
+        let cashierSelectedProduct = null;
+
+        function openCashierReturns() {
+            cashierOrderData = null;
+            cashierSelectedProduct = null;
+            document.getElementById('cashierReturnOrderNumber').value = '';
+            document.getElementById('cashierOrderInfo').style.display = 'none';
+            document.getElementById('cashierReturnForm').style.display = 'none';
+            document.getElementById('processCashierReturnBtn').disabled = true;
+            const modal = new bootstrap.Modal(document.getElementById('cashierReturnModal'));
+            modal.show();
+        }
+
+        function cashierLoadOrder() {
+            const orderNumber = document.getElementById('cashierReturnOrderNumber').value.trim();
+            if (!orderNumber) {
+                alert('Please enter an order number');
+                return;
+            }
+            document.getElementById('cashierOrderInfo').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
+            document.getElementById('cashierOrderInfo').style.display = 'block';
+            
+            fetch(`/api/orders/search?q=${encodeURIComponent(orderNumber)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.orders && data.orders.length > 0) {
+                        cashierOrderData = data.orders[0];
+                        document.getElementById('cashierOrderDetails').innerHTML = `
+                            <strong>Order #: ${cashierOrderData.order_number}</strong><br>
+                            Customer: ${cashierOrderData.customer_name || 'Walk-in'}<br>
+                            Total: ₹${parseFloat(cashierOrderData.total).toFixed(2)}<br>
+                            Date: ${new Date(cashierOrderData.created_at).toLocaleDateString()}
+                        `;
+                        document.getElementById('cashierReturnForm').style.display = 'block';
+                        document.getElementById('cashierTotalRefund').textContent = parseFloat(cashierOrderData.total).toFixed(2);
+                    } else {
+                        document.getElementById('cashierOrderInfo').innerHTML = '<span class="text-danger">Order not found</span>';
+                    }
+                })
+                .catch(e => document.getElementById('cashierOrderInfo').innerHTML = '<span class="text-danger">Error: ' + e.message + '</span>');
+        }
+
+        function updateCashierReturnType() {
+            const type = document.getElementById('cashierReturnType').value;
+            document.getElementById('exchangeProductSection').style.display = type === 'exchange' ? 'block' : 'none';
+            document.getElementById('processCashierReturnBtn').disabled = type !== 'exchange';
+        }
+
+        function searchCashierProducts() {
+            const search = document.getElementById('searchCashierProduct').value.trim();
+            if (!search) { alert('Enter a product name'); return; }
+            
+            fetch(`/api/products?search=${encodeURIComponent(search)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success && data.products) {
+                        let html = '<div class="list-group">';
+                        data.products.slice(0, 5).forEach(p => {
+                            const price = parseFloat(p.sale_price || p.regular_price);
+                            html += `<button class="list-group-item list-group-item-action" onclick='selectCashierProduct(${JSON.stringify({id: p.product_id, name: p.name, price: price})})'><strong>${p.name}</strong><br><small>₹${price.toFixed(2)}</small></button>`;
+                        });
+                        html += '</div>';
+                        document.getElementById('productSearchResults').innerHTML = html;
+                    }
+                });
+        }
+
+        function selectCashierProduct(product) {
+            cashierSelectedProduct = product;
+            document.getElementById('productSearchResults').innerHTML = `<div class="alert alert-success">Selected: <strong>${product.name}</strong> - ₹${product.price.toFixed(2)}</div>`;
+            document.getElementById('processCashierReturnBtn').disabled = false;
+        }
+
+        function processCashierReturn() {
+            const type = document.getElementById('cashierReturnType').value;
+            const reason = document.getElementById('cashierReturnReason').value;
+            const method = document.getElementById('cashierRefundMethod').value;
+            const amount = parseFloat(document.getElementById('cashierTotalRefund').textContent);
+            
+            if (!type || !reason || !method) { alert('Please fill all required fields'); return; }
+            if (type === 'exchange' && !cashierSelectedProduct) { alert('Please select a replacement product'); return; }
+            if (!confirm(`Process ${type} for ₹${amount.toFixed(2)}?`)) return;
+            
+            fetch('/admin/process-return', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    order_id: cashierOrderData.id,
+                    order_number: cashierOrderData.order_number,
+                    return_type: type,
+                    return_reason: reason,
+                    refund_amount: amount,
+                    refund_method: method,
+                    replacement_product_id: cashierSelectedProduct?.id || null,
+                    notes: document.getElementById('cashierReturnNotes').value
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ ' + (type === 'exchange' ? 'Exchange' : 'Return') + ' Processed!\n\nReturn #: ' + data.return_number);
+                    bootstrap.Modal.getInstance(document.getElementById('cashierReturnModal')).hide();
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(e => alert('Error: ' + e.message));
+        }
     </script>
+
+    <!-- Cashier Return/Exchange Modal -->
+    <div class="modal fade" id="cashierReturnModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="fas fa-undo"></i> Process Return/Exchange</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Find Order to Return</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="cashierReturnOrderNumber" placeholder="Enter order number...">
+                            <button type="button" class="btn btn-primary" onclick="cashierLoadOrder()"><i class="fas fa-search"></i> Search</button>
+                        </div>
+                    </div>
+                    
+                    <div id="cashierOrderInfo" class="border rounded p-3 mb-3 bg-light" style="display:none;">
+                        <div id="cashierOrderDetails"></div>
+                    </div>
+                    
+                    <div id="cashierReturnForm" style="display:none;">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Type *</label>
+                                <select class="form-select" id="cashierReturnType" onchange="updateCashierReturnType()">
+                                    <option value="">Select...</option>
+                                    <option value="return">Return (Refund)</option>
+                                    <option value="exchange">Exchange</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Reason *</label>
+                                <select class="form-select" id="cashierReturnReason">
+                                    <option value="">Select...</option>
+                                    <option value="defective">Defective</option>
+                                    <option value="wrong_item">Wrong Item</option>
+                                    <option value="quality_issue">Quality Issue</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Refund Method *</label>
+                                <select class="form-select" id="cashierRefundMethod">
+                                    <option value="">Select...</option>
+                                    <option value="cash">Cash</option>
+                                    <option value="original_payment">Original Payment</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Amount</label>
+                                <input type="text" class="form-control" id="cashierRefundAmount" readonly placeholder="₹0.00">
+                            </div>
+                        </div>
+                        
+                        <div id="exchangeProductSection" style="display:none;" class="mb-3">
+                            <label class="form-label fw-bold">Replacement Product</label>
+                            <div class="input-group mb-2">
+                                <input type="text" class="form-control" id="searchCashierProduct" placeholder="Search...">
+                                <button class="btn btn-primary" onclick="searchCashierProducts()">Search</button>
+                            </div>
+                            <div id="productSearchResults"></div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <strong>Refund: ₹<span id="cashierTotalRefund">0.00</span></strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" id="processCashierReturnBtn" onclick="processCashierReturn()" disabled>Process</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
