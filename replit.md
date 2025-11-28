@@ -81,8 +81,17 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 
 ## Integration & Deployment
 
+### 🚀 **EASIEST: Interactive Setup Wizard**
+**NEW! No manual configuration required:**
+- Open `setup.php` in browser
+- Follow guided wizard (5 minutes)
+- Auto-generates config.php
+- Auto-creates database tables
+- Tests all connections automatically
+- **Start here: SETUP_INSTRUCTIONS.md**
+
 ### 🔗 **WooCommerce Integration**
-Complete guide to connect B-Plus POS to **any WooCommerce WordPress website**:
+Complete guide for manual setup (if you prefer):
 - Get database credentials from your host
 - Generate WooCommerce REST API keys
 - Configure config.php with credentials
