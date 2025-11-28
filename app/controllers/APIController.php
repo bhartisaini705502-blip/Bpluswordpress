@@ -1703,13 +1703,14 @@ class APIController extends BaseController {
             }
             
             $newBalance = $credit['balance'] - $amount;
-            $stmt = $db->query("UPDATE pos_store_credit SET balance = ? WHERE id = ?", [$newBalance, $credit['id']]);
+            $newStatus = $newBalance <= 0 ? 'used' : 'active';
+            $stmt = $db->query("UPDATE pos_store_credit SET balance = ?, status = ? WHERE id = ?", [$newBalance, $newStatus, $credit['id']]);
             
-            // Log transaction
+            // Log transaction with correct column names
             $stmt = $db->query("
-                INSERT INTO pos_store_credit_transactions (credit_id, order_id, type, amount_used, remaining_balance, description, processed_by, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
-            ", [$credit['id'], $orderId, 'use', $amount, $newBalance, 'Store credit used for order', get_current_user_id()]);
+                INSERT INTO pos_store_credit_transactions (store_credit_id, order_id, transaction_type, amount, balance_after, description, processed_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ", [$credit['id'], $orderId, 'use', -$amount, $newBalance, 'Store credit used for order', get_current_user_id()]);
             
             $this->json(['success' => true, 'message' => 'Store credit applied', 'remaining_balance' => $newBalance]);
         } catch (Exception $e) {

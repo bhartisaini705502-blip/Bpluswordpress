@@ -187,13 +187,16 @@ class POSController extends BaseController {
         $splitPayments = $postData['split_payments'] ?? [];
         $couponCode = sanitize($postData['coupon_code'] ?? '');
         $pointsRedeemed = intval($postData['points_redeemed'] ?? 0);
+        $storeCreditApplied = (bool) ($postData['store_credit_applied'] ?? false);
+        $storeCreditAmount = floatval($postData['store_credit_amount'] ?? 0);
         
         // Server-side coupon and points discount calculation (never trust client values)
         $couponDiscount = 0;
         $pointsDiscount = 0;
+        $storeCreditDiscount = 0;
         
         // Validate and map payment method to WooCommerce gateway ID
-        if (!in_array($paymentMethodUI, ['cash', 'card', 'upi', 'split'])) {
+        if (!in_array($paymentMethodUI, ['cash', 'card', 'upi', 'split', 'store_credit'])) {
             $this->json(['success' => false, 'message' => 'Invalid payment method'], 400);
         }
         
@@ -201,7 +204,8 @@ class POSController extends BaseController {
         $paymentGateways = $this->config['pos']['payment_gateways'] ?? [
             'cash' => 'cod',
             'card' => 'bacs',
-            'upi' => 'cod'
+            'upi' => 'cod',
+            'store_credit' => 'store_credit'
         ];
         $paymentMethod = $paymentGateways[$paymentMethodUI] ?? 'cod';
         
@@ -358,7 +362,28 @@ class POSController extends BaseController {
             $pointsDiscount = round(($pointsRedeemed / $pointsPerRupee), 2);
         }
         
-        // Calculate discounts in order: line discounts → coupon → loyalty points → manual percentage
+        // Validate store credit if payment method is store_credit
+        if ($paymentMethodUI === 'store_credit' && $storeCreditApplied) {
+            if (!$customerId) {
+                $this->json(['success' => false, 'message' => 'Customer required for store credit payment'], 400);
+            }
+            
+            $tempDb = Database::getInstance()->getConnection();
+            $stmt = $tempDb->prepare("
+                SELECT COALESCE(SUM(balance), 0) as total_balance 
+                FROM pos_store_credit 
+                WHERE customer_id = ? AND status = 'active'
+            ");
+            $stmt->execute([$customerId]);
+            $creditResult = $stmt->fetch();
+            $availableCredit = floatval($creditResult['total_balance'] ?? 0);
+            
+            if ($availableCredit <= 0) {
+                $this->json(['success' => false, 'message' => 'No store credit available for this customer'], 400);
+            }
+        }
+        
+        // Calculate discounts in order: line discounts → coupon → loyalty points → manual percentage → store credit
         $subtotalAfterItemDiscounts = $subtotal - $totalItemDiscounts;
         
         // Apply coupon discount
@@ -369,15 +394,22 @@ class POSController extends BaseController {
         
         // Apply global percentage discount
         $globalDiscount = ($discountPercent > 0) ? calculateDiscount($subtotalAfterPoints, $discountPercent) : 0;
-        $finalTotal = $subtotalAfterPoints - $globalDiscount;
+        $subtotalBeforeCredit = $subtotalAfterPoints - $globalDiscount;
         
-        $totalDiscounts = $totalItemDiscounts + $couponDiscount + $pointsDiscount + $globalDiscount;
+        // Apply store credit as final discount (if payment method is store_credit)
+        if ($paymentMethodUI === 'store_credit' && $storeCreditApplied) {
+            $storeCreditDiscount = min($storeCreditAmount, max(0, $subtotalBeforeCredit));
+        }
+        
+        $finalTotal = $subtotalBeforeCredit - $storeCreditDiscount;
+        
+        $totalDiscounts = $totalItemDiscounts + $couponDiscount + $pointsDiscount + $globalDiscount + $storeCreditDiscount;
         
         // Ensure total is never negative
         $total = max(0, $finalTotal);
         
         // Calculate total cart-level discounts to distribute proportionally
-        $cartLevelDiscounts = $couponDiscount + $pointsDiscount + $globalDiscount;
+        $cartLevelDiscounts = $couponDiscount + $pointsDiscount + $globalDiscount + $storeCreditDiscount;
         
         // Calculate tax on FINAL discounted prices
         // Tax is already included in MRP, so we extract it from the discounted amount
