@@ -989,8 +989,11 @@
                 </div>
             </div>
             <div class="pos-user-section">
+                <button onclick="openCashierReturns()" class="pos-logout-btn" style="background: #f59e0b; margin-right: 8px;" title="Process Returns & Exchanges">
+                    <i class="fas fa-undo"></i> Returns
+                </button>
                 <button onclick="showOrdersHistory()" class="pos-logout-btn" style="background: #3b82f6; margin-right: 12px;">
-                    <i class="fas fa-receipt"></i> My Orders
+                    <i class="fas fa-receipt"></i> Orders
                 </button>
                 <div class="pos-user-info">
                     <i class="fas fa-user-circle"></i>
@@ -1055,10 +1058,18 @@
         <!-- Cart Sidebar -->
         <div class="cart-sidebar">
             <div class="cart-header">
-                <h2>
-                    <span><i class="fas fa-shopping-cart"></i> Cart</span>
-                    <span class="cart-badge" id="cartBadge">0 items</span>
-                </h2>
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px;">
+                    <div>
+                        <span><i class="fas fa-shopping-cart"></i> Cart</span>
+                        <span class="cart-badge" id="cartBadge">0 items</span>
+                    </div>
+                    <div style="text-align: right; font-size: 12px; flex: 1;">
+                        <div id="cartCustomerName" style="font-weight: 600; color: #fff; display: none;">--</div>
+                        <div id="cartStoreCredit" style="font-size: 11px; color: #ffd700; display: none;">
+                            Store Credit: ₹<span id="cartStoreCreditAmount">0.00</span>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Customer Info with Store Credits -->
@@ -1200,26 +1211,23 @@
                 </div>
 
                 <!-- Row 3: Process Payment & Split Payment -->
-                <div class="cart-row-3">
-                    <button class="btn btn-outline-warning w-100 mb-2" onclick="openCashierReturns()" title="Process Returns & Exchanges">
-                        <i class="fas fa-undo"></i> Returns/Exchange
-                    </button>
-                    <button class="checkout-btn-half" id="checkoutBtn" disabled onclick="processCheckout()">
-                        <i class="fas fa-check-circle"></i> Process Payment
+                <div class="cart-row-3" style="gap: 6px;">
+                    <button class="checkout-btn-half" id="checkoutBtn" disabled onclick="processCheckout()" style="padding: 8px 12px; font-size: 13px;">
+                        <i class="fas fa-check-circle"></i> Payment
                     </button>
 
-                    <button class="split-btn-half" id="splitPaymentBtn" disabled onclick="showSplitPayment()">
-                        <i class="fas fa-money-bill-wave"></i> Split Payment
+                    <button class="split-btn-half" id="splitPaymentBtn" disabled onclick="showSplitPayment()" style="padding: 8px 12px; font-size: 13px;">
+                        <i class="fas fa-money-bill-wave"></i> Split
                     </button>
                 </div>
 
                 <!-- Row 4: Action Buttons -->
-                <div class="action-buttons">
-                    <button onclick="holdOrder()">
+                <div class="action-buttons" style="gap: 6px;">
+                    <button onclick="holdOrder()" style="padding: 6px 10px; font-size: 12px; flex: 1;">
                         <i class="fas fa-pause"></i> Hold
                     </button>
-                    <button onclick="showHeldOrders()">
-                        <i class="fas fa-list"></i> Held Orders
+                    <button onclick="showHeldOrders()" style="padding: 6px 10px; font-size: 12px; flex: 1;">
+                        <i class="fas fa-list"></i> Orders
                     </button>
                     <button onclick="printReceipt()">
                         <i class="fas fa-print"></i> Print
@@ -1515,13 +1523,19 @@
                 $('#selectedCustomerEmail').text(selectedCustomer.email || selectedCustomer.phone || 'No contact');
                 $('#selectedCustomerBox').slideDown();
                 
+                // Update cart header with customer name
+                $('#cartCustomerName').text(selectedCustomer.name).show();
+                
                 // Show rewards section and fetch loyalty points
                 $('#rewardsSection').slideDown();
                 fetchCustomerLoyaltyPoints();
+                loadCustomerStoreCredit(selectedCustomer.id);
             } else {
                 $('#selectedCustomerBox').slideUp();
                 $('#rewardsSection').slideUp();
                 $('#loyaltyBox').hide();
+                $('#cartCustomerName').hide();
+                $('#cartStoreCredit').hide();
                 customerLoyaltyPoints = 0;
             }
         }
@@ -1532,6 +1546,8 @@
             $('#customerSelect').val(null).trigger('change');
             $('#selectedCustomerBox').slideUp();
             $('#rewardsSection').slideUp();
+            $('#cartCustomerName').hide();
+            $('#cartStoreCredit').hide();
             
             // Clear coupon and points
             removeCoupon();
@@ -1579,17 +1595,21 @@
                     if (response.success) {
                         customerStoreCredit = response.total_balance || 0;
                         $('#availableCredit').text(customerStoreCredit.toFixed(2));
+                        $('#cartStoreCreditAmount').text(customerStoreCredit.toFixed(2));
                         
                         if (customerStoreCredit > 0) {
                             $('#storeCreditDisplay').slideDown();
+                            $('#cartStoreCredit').show();
                         } else {
                             $('#storeCreditDisplay').slideUp();
+                            $('#cartStoreCredit').hide();
                         }
                     }
                 },
                 error: function() {
                     customerStoreCredit = 0;
                     $('#storeCreditDisplay').slideUp();
+                    $('#cartStoreCredit').hide();
                 }
             });
         }
