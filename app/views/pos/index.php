@@ -3001,6 +3001,7 @@
             const orderInput = document.getElementById('cashierReturnOrderNumber');
             const orderInfo = document.getElementById('cashierOrderInfo');
             const orderDetails = document.getElementById('cashierOrderDetails');
+            const orderItemsList = document.getElementById('cashierOrderItemsList');
             const returnForm = document.getElementById('cashierReturnForm');
             const refundAmount = document.getElementById('cashierTotalRefund');
             
@@ -3025,14 +3026,46 @@
                 .then(data => {
                     if (data.success && data.orders && data.orders.length > 0) {
                         cashierOrderData = data.orders[0];
-                        if (orderDetails) {
-                            orderDetails.innerHTML = `
-                                <strong>Order #: ${cashierOrderData.order_number}</strong><br>
-                                Customer: ${cashierOrderData.customer_name || 'Walk-in'}<br>
+                        
+                        // Build order details with items
+                        let detailsHtml = `
+                            <div class="mb-2">
+                                <strong>Order #: ${escapeHtml(cashierOrderData.order_number)}</strong><br>
+                                Customer: ${escapeHtml(cashierOrderData.customer_name || 'Walk-in')}<br>
                                 Total: ₹${parseFloat(cashierOrderData.total).toFixed(2)}<br>
                                 Date: ${new Date(cashierOrderData.created_at).toLocaleDateString()}
-                            `;
+                            </div>
+                            <div class="mt-3">
+                                <label class="fw-bold">Order Items:</label>
+                                <div id="cashierOrderItemsList" class="border rounded p-2" style="max-height: 200px; overflow-y: auto; background: #f9f9f9;">
+                        `;
+                        
+                        // Display order items
+                        if (cashierOrderData.line_items && cashierOrderData.line_items.length > 0) {
+                            cashierOrderData.line_items.forEach(item => {
+                                detailsHtml += `
+                                    <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="font-size: 13px;">
+                                        <div style="flex: 1;">
+                                            <strong>${escapeHtml(item.product_name || item.name || 'Product')}</strong><br>
+                                            <small>SKU: ${escapeHtml(item.product_id || '')}</small>
+                                        </div>
+                                        <div style="text-align: right;">
+                                            <div>Qty: ${item.quantity || 1}</div>
+                                            <div>₹${parseFloat(item.total || item.price || 0).toFixed(2)}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                        } else {
+                            detailsHtml += '<div class="text-muted p-2">No items found</div>';
                         }
+                        
+                        detailsHtml += '</div></div>';
+                        
+                        if (orderDetails) {
+                            orderDetails.innerHTML = detailsHtml;
+                        }
+                        
                         if (returnForm) returnForm.style.display = 'block';
                         if (refundAmount) refundAmount.textContent = parseFloat(cashierOrderData.total).toFixed(2);
                     } else {
@@ -3041,6 +3074,7 @@
                 })
                 .catch(e => {
                     if (orderInfo) orderInfo.innerHTML = '<span class="text-danger">Error: ' + (e.message || 'Unknown error') + '</span>';
+                    console.error('Order loading error:', e);
                 });
         }
 
