@@ -3017,8 +3017,10 @@
             }
             
             if (orderInfo) {
-                orderInfo.innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
                 orderInfo.style.display = 'block';
+            }
+            if (orderDetails) {
+                orderDetails.innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
             }
             
             fetch(`/api/orders/search?q=${encodeURIComponent(orderNumber)}`)
@@ -3034,12 +3036,12 @@
                     }
                     
                     if (data.success === false) {
-                        if (orderInfo) orderInfo.innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-circle"></i> ${data.message || 'Order not found'}</span>`;
+                        if (orderDetails) orderDetails.innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-circle"></i> ${data.message || 'Order not found'}</span>`;
                         return;
                     }
                     
                     if (!data.orders || data.orders.length === 0) {
-                        if (orderInfo) orderInfo.innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-circle"></i> Order not found</span>';
+                        if (orderDetails) orderDetails.innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-circle"></i> Order not found</span>';
                         return;
                     }
                     
@@ -3093,7 +3095,7 @@
                 })
                 .catch(e => {
                     console.error('Order loading error:', e);
-                    if (orderInfo) orderInfo.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Error: ' + (e.message || 'Unknown error') + '</span>';
+                    if (orderDetails) orderDetails.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Error: ' + (e.message || 'Unknown error') + '</span>';
                 });
         }
 
