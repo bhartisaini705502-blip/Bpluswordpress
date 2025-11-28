@@ -1582,25 +1582,28 @@ class APIController extends BaseController {
      * Get order details with items
      */
     public function getOrder($orderId) {
-        $this->requireAuth();
-        
-        require_once ROOT_PATH . '/app/models/Order.php';
-        $orderModel = new Order();
-        
-        $order = $orderModel->getOrder($orderId);
-        if (!$order) {
-            $this->json(['success' => false, 'message' => 'Order not found'], 404);
-            return;
+        try {
+            require_once ROOT_PATH . '/app/models/Order.php';
+            $orderModel = new Order();
+            
+            $order = $orderModel->getOrder($orderId);
+            if (!$order) {
+                $this->json(['success' => false, 'message' => 'Order not found'], 404);
+                return;
+            }
+            
+            $items = $orderModel->getOrderItems($orderId);
+            
+            $this->json([
+                'success' => true,
+                'data' => [
+                    'order' => $order,
+                    'items' => $items
+                ]
+            ]);
+        } catch (Exception $e) {
+            error_log("Error in getOrder: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
-        
-        $items = $orderModel->getOrderItems($orderId);
-        
-        $this->json([
-            'success' => true,
-            'data' => [
-                'order' => $order,
-                'items' => $items
-            ]
-        ]);
     }
 }

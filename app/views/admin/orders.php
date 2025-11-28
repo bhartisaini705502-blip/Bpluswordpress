@@ -481,16 +481,23 @@ function viewOrder(orderId) {
         url: '/api/order/' + orderId,
         method: 'GET',
         dataType: 'json',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        },
         success: function(response) {
+            console.log('Order response:', response);
             if (response.success && response.data) {
                 displayOrderModal(response.data);
-                new bootstrap.Modal(document.getElementById('orderModal')).show();
+                var modal = new bootstrap.Modal(document.getElementById('orderModal'));
+                modal.show();
             } else {
+                console.error('Error in response:', response);
                 alert('Error loading order: ' + (response.message || 'Unknown error'));
             }
         },
-        error: function() {
-            alert('Error loading order details');
+        error: function(xhr, status, error) {
+            console.error('AJAX Error:', status, error, xhr.responseText);
+            alert('Error loading order details. Status: ' + status);
         }
     });
 }
@@ -595,13 +602,21 @@ function printOrder(orderId) {
         url: '/api/order/' + orderId,
         method: 'GET',
         dataType: 'json',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        },
         success: function(response) {
+            console.log('Print order response:', response);
             if (response.success && response.data) {
                 generateReceipt(response.data);
+            } else {
+                console.error('Print error:', response);
+                alert('Error loading order for printing');
             }
         },
-        error: function() {
-            alert('Error loading order for printing');
+        error: function(xhr, status, error) {
+            console.error('Print AJAX Error:', status, error, xhr.responseText);
+            alert('Error loading order for printing. Status: ' + status);
         }
     });
 }
