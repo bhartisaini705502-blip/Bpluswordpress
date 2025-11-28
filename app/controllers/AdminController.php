@@ -636,10 +636,119 @@ class AdminController extends BaseController {
         
         $data = json_decode(file_get_contents('php://input'), true);
         $db = Database::getInstance();
+        $prefix = $db->getPrefix();
         
         try {
             $returnNumber = 'RET-' . date('YmdHis') . '-' . rand(1000, 9999);
             
+            // Get order items to update stock
+            $stmt = $db->query("
+                SELECT product_id, quantity FROM pos_order_items WHERE order_id = ?
+            ", [$data['order_id']]);
+            $orderItems = $stmt->fetchAll();
+            
+            // For RETURN: Increase stock of returned products
+            if ($data['return_type'] === 'return') {
+                foreach ($orderItems as $item) {
+                    $productId = $item['product_id'];
+                    $quantity = $item['quantity'];
+                    
+                    // Get current stock
+                    $stmt = $db->query("
+                        SELECT meta_value FROM {$prefix}postmeta 
+                        WHERE post_id = ? AND meta_key = '_stock'
+                    ", [$productId]);
+                    $stockRow = $stmt->fetch();
+                    $currentStock = $stockRow ? (int)$stockRow['meta_value'] : 0;
+                    $newStock = $currentStock + $quantity;
+                    
+                    // Update stock in postmeta
+                    $stmt = $db->query("
+                        SELECT meta_id FROM {$prefix}postmeta 
+                        WHERE post_id = ? AND meta_key = '_stock'
+                    ", [$productId]);
+                    $metaRow = $stmt->fetch();
+                    
+                    if ($metaRow) {
+                        $db->query("
+                            UPDATE {$prefix}postmeta SET meta_value = ? 
+                            WHERE post_id = ? AND meta_key = '_stock'
+                        ", [$newStock, $productId]);
+                    } else {
+                        $db->query("
+                            INSERT INTO {$prefix}postmeta (post_id, meta_key, meta_value) 
+                            VALUES (?, '_stock', ?)
+                        ", [$productId, $newStock]);
+                    }
+                }
+            }
+            // For EXCHANGE: Increase stock of returned products + Decrease stock of new product
+            else if ($data['return_type'] === 'exchange') {
+                // Increase stock for returned products
+                foreach ($orderItems as $item) {
+                    $productId = $item['product_id'];
+                    $quantity = $item['quantity'];
+                    
+                    $stmt = $db->query("
+                        SELECT meta_value FROM {$prefix}postmeta 
+                        WHERE post_id = ? AND meta_key = '_stock'
+                    ", [$productId]);
+                    $stockRow = $stmt->fetch();
+                    $currentStock = $stockRow ? (int)$stockRow['meta_value'] : 0;
+                    $newStock = $currentStock + $quantity;
+                    
+                    $stmt = $db->query("
+                        SELECT meta_id FROM {$prefix}postmeta 
+                        WHERE post_id = ? AND meta_key = '_stock'
+                    ", [$productId]);
+                    $metaRow = $stmt->fetch();
+                    
+                    if ($metaRow) {
+                        $db->query("
+                            UPDATE {$prefix}postmeta SET meta_value = ? 
+                            WHERE post_id = ? AND meta_key = '_stock'
+                        ", [$newStock, $productId]);
+                    } else {
+                        $db->query("
+                            INSERT INTO {$prefix}postmeta (post_id, meta_key, meta_value) 
+                            VALUES (?, '_stock', ?)
+                        ", [$productId, $newStock]);
+                    }
+                }
+                
+                // Decrease stock for new replacement product (if provided)
+                if (!empty($data['replacement_product_id'])) {
+                    $replacementId = (int)$data['replacement_product_id'];
+                    
+                    $stmt = $db->query("
+                        SELECT meta_value FROM {$prefix}postmeta 
+                        WHERE post_id = ? AND meta_key = '_stock'
+                    ", [$replacementId]);
+                    $stockRow = $stmt->fetch();
+                    $currentStock = $stockRow ? (int)$stockRow['meta_value'] : 0;
+                    $newStock = $currentStock - 1; // Assuming 1 replacement item
+                    
+                    $stmt = $db->query("
+                        SELECT meta_id FROM {$prefix}postmeta 
+                        WHERE post_id = ? AND meta_key = '_stock'
+                    ", [$replacementId]);
+                    $metaRow = $stmt->fetch();
+                    
+                    if ($metaRow) {
+                        $db->query("
+                            UPDATE {$prefix}postmeta SET meta_value = ? 
+                            WHERE post_id = ? AND meta_key = '_stock'
+                        ", [$newStock, $replacementId]);
+                    } else {
+                        $db->query("
+                            INSERT INTO {$prefix}postmeta (post_id, meta_key, meta_value) 
+                            VALUES (?, '_stock', ?)
+                        ", [$replacementId, $newStock]);
+                    }
+                }
+            }
+            
+            // Insert return record
             $stmt = $db->query("
                 INSERT INTO pos_returns (
                     order_id, return_type, return_reason, refund_amount, 
