@@ -81,22 +81,31 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 
 ## Recent Changes
 
-### November 28, 2025: **Tax Calculation Fixed** - Custom Rules Working Correctly
+### November 28, 2025: **Tax Calculation Fixed - Custom Rules 100% Working** ✅
 
-**Tax Calculation Improvements:**
-- Fixed custom tax rules to use DISCOUNTED price for price-range matching
+**Tax Rule Matching Fixed (CRITICAL FIX):**
+- **Root Issue:** Category ID type mismatch (string vs integer comparison)
+- **Solution:** Added `array_map('intval')` to convert product category IDs to integers
+- **Impact:** Custom tax rules now correctly match product categories
+- Products in "TAXABLE -5" category (ID: 65) now correctly apply 5% tax instead of 18%
+
+**Verified Test Case:**
+- Product: CROP T-SHIRT'S (barcode 000000048859)
+- MRP: ₹594
+- Categories: Garments Under 999, GIRLS GRAMENTS, TAXABLE -5 ✓
+- Tax Rule: "taxable 5" (5% rate, priority 10)
+- **Result:** Correctly extracts ₹28.29 tax (5% effective rate) ✓
+
+**Tax Calculation:**
 - Tax now calculated AFTER all discounts (item, coupon, points, global %)
-- Cart-level discounts distributed proportionally across line items before tax extraction
-- Tax-inclusive formula: Tax = FinalPrice - (FinalPrice / (1 + TaxRate))
+- Cart-level discounts distributed proportionally across line items
+- Tax-inclusive extraction: Tax = FinalPrice - (FinalPrice / (1 + TaxRate))
+- Works for both category-based and price-range-based rules
 
-**Edge Case Handling:**
-- Division by zero guard for fully-discounted carts
-- Negative line total clamping (min = 0)
-- Skip tax extraction for zero totals
-
-**Tax % Verification:**
-- Effective tax % = (total_tax / final_total) × 100
-- Matches requirement: Tax % = (tax_amount / line_total) × 100
+**Code Improvements:**
+- Strict type comparison with `in_array(..., true)`
+- Enhanced debug logging to track which tax rule is applied
+- Guards for edge cases (zero totals, division by zero)
 
 ---
 
