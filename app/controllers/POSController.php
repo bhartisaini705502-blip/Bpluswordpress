@@ -221,8 +221,8 @@ class POSController extends BaseController {
         // SERVER-SIDE cart validation - Never trust client prices or discounts
         $productModel = new Product();
         $subtotal = 0;
-        $totalTax = 0;
         $totalItemDiscounts = 0;
+        $cartItems = []; // Store item details for tax calculation after all discounts
         $lineItems = [];
         
         // Check if user has permission for per-item discounts
@@ -275,28 +275,24 @@ class POSController extends BaseController {
                 $this->json(['success' => false, 'message' => 'Item discount cannot exceed product price'], 400);
             }
             
-            // Calculate per-item pricing
+            // Calculate per-item pricing (pre-discount totals)
             $itemSubtotal = $price * $quantity;
             $itemDiscountTotal = $itemDiscount * $quantity;
-            $taxablePrice = $price - $itemDiscount;
-            
-            // Calculate tax per product (Tax-Inclusive - extract GST from MRP)
-            $itemTax = 0;
-            if ($taxStatus === 'taxable') {
-                // Get tax rate (custom tax rules or default tax class)
-                $defaultTaxRate = $taxRates[$taxClass] ?? $taxRates['standard'];
-                $taxRate = $this->getApplicableTaxRate($productId, $price, $defaultTaxRate);
-                
-                // MRP already includes tax, so we extract it using reverse calculation
-                $priceInclTax = $taxablePrice;
-                $basePrice = $priceInclTax / (1 + $taxRate);
-                $taxAmount = $priceInclTax - $basePrice;
-                $itemTax = $taxAmount * $quantity;
-            }
+            $priceAfterItemDiscount = $price - $itemDiscount;
             
             $subtotal += $itemSubtotal;
             $totalItemDiscounts += $itemDiscountTotal;
-            $totalTax += $itemTax;
+            
+            // Store item details for tax calculation AFTER all discounts
+            $cartItems[] = [
+                'product_id' => $productId,
+                'quantity' => $quantity,
+                'original_price' => $price,
+                'price_after_item_discount' => $priceAfterItemDiscount,
+                'line_total_after_item_discount' => $priceAfterItemDiscount * $quantity,
+                'tax_class' => $taxClass,
+                'tax_status' => $taxStatus
+            ];
             
             $lineItems[] = [
                 'product_id' => $productId,
@@ -363,15 +359,83 @@ class POSController extends BaseController {
         }
         
         // Calculate discounts in order: line discounts → coupon → loyalty points → manual percentage
-        $runningTotal = $subtotal - $totalItemDiscounts;
-        $runningTotal -= $couponDiscount;
-        $runningTotal -= $pointsDiscount;
-        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($runningTotal, $discountPercent) : 0;
-        $runningTotal -= $globalDiscount;
+        $subtotalAfterItemDiscounts = $subtotal - $totalItemDiscounts;
+        
+        // Apply coupon discount
+        $subtotalAfterCoupon = $subtotalAfterItemDiscounts - $couponDiscount;
+        
+        // Apply points discount
+        $subtotalAfterPoints = $subtotalAfterCoupon - $pointsDiscount;
+        
+        // Apply global percentage discount
+        $globalDiscount = ($discountPercent > 0) ? calculateDiscount($subtotalAfterPoints, $discountPercent) : 0;
+        $finalTotal = $subtotalAfterPoints - $globalDiscount;
         
         $totalDiscounts = $totalItemDiscounts + $couponDiscount + $pointsDiscount + $globalDiscount;
-        // Tax is already included in MRP, so don't add it again
-        $total = max(0, $runningTotal); // Ensure total is never negative
+        
+        // Ensure total is never negative
+        $total = max(0, $finalTotal);
+        
+        // Calculate total cart-level discounts to distribute proportionally
+        $cartLevelDiscounts = $couponDiscount + $pointsDiscount + $globalDiscount;
+        
+        // Calculate tax on FINAL discounted prices
+        // Tax is already included in MRP, so we extract it from the discounted amount
+        $totalTax = 0;
+        $itemTaxDetails = [];
+        
+        foreach ($cartItems as $cartItem) {
+            if ($cartItem['tax_status'] !== 'taxable') {
+                continue;
+            }
+            
+            // Calculate proportional share of cart-level discounts for this item
+            // Guard against division by zero when cart is fully discounted
+            $itemProportion = 0;
+            if ($subtotalAfterItemDiscounts > 0) {
+                $itemProportion = $cartItem['line_total_after_item_discount'] / $subtotalAfterItemDiscounts;
+            } elseif (count($cartItems) > 0) {
+                // Equal distribution when subtotal is zero
+                $itemProportion = 1 / count($cartItems);
+            }
+            $itemCartDiscount = $cartLevelDiscounts * $itemProportion;
+            
+            // Final discounted line total for this item - clamp to zero minimum
+            $finalLineTotal = max(0, $cartItem['line_total_after_item_discount'] - $itemCartDiscount);
+            $finalUnitPrice = ($cartItem['quantity'] > 0 && $finalLineTotal > 0) 
+                ? ($finalLineTotal / $cartItem['quantity']) 
+                : 0;
+            
+            // Get tax rate using DISCOUNTED price for price-range rules
+            $defaultTaxRate = $taxRates[$cartItem['tax_class']] ?? $taxRates['standard'];
+            $taxRate = $this->getApplicableTaxRate(
+                $cartItem['product_id'], 
+                $cartItem['original_price'],  // Original price for category rules
+                $finalUnitPrice,               // Discounted price for price-range rules
+                $defaultTaxRate
+            );
+            
+            // Extract tax from tax-inclusive final price (skip if line total is zero or negative)
+            $itemTax = 0;
+            if ($finalLineTotal > 0 && $taxRate > 0) {
+                $taxInfo = $this->extractTaxFromPrice($finalLineTotal, $taxRate);
+                $itemTax = $taxInfo['tax_amount'];
+            }
+            
+            $totalTax += $itemTax;
+            
+            $itemTaxDetails[] = [
+                'product_id' => $cartItem['product_id'],
+                'quantity' => $cartItem['quantity'],
+                'original_price' => $cartItem['original_price'],
+                'final_line_total' => round($finalLineTotal, 2),
+                'tax_rate' => $taxRate,
+                'tax_amount' => round($itemTax, 2)
+            ];
+        }
+        
+        // Tax % = (tax_amount / line_total) × 100 - verify this matches expected
+        $effectiveTaxPercent = ($total > 0) ? round(($totalTax / $total) * 100, 2) : 0;
         
         // Validate split payments if applicable
         if ($paymentMethodUI === 'split' && !empty($splitPayments)) {
@@ -919,12 +983,20 @@ class POSController extends BaseController {
     
     /**
      * Get applicable tax rate for a product based on custom tax rules
+     * @param int $productId - The product ID
+     * @param float $originalPrice - The original price (MRP) for category rules
+     * @param float $discountedPrice - The discounted price for price-range rules
+     * @param float $defaultTaxRate - Default tax rate if no rule matches
+     * @return float - Tax rate as decimal (e.g., 0.18 for 18%)
      */
-    private function getApplicableTaxRate($productId, $price, $defaultTaxRate = 0.18) {
+    private function getApplicableTaxRate($productId, $originalPrice, $discountedPrice = null, $defaultTaxRate = 0.18) {
         // If custom tax is not enabled, return default tax rate
         if (!$this->isCustomTaxEnabled()) {
             return $defaultTaxRate;
         }
+        
+        // Use discounted price for price-range rules, fallback to original if not provided
+        $priceForRangeCheck = $discountedPrice ?? $originalPrice;
         
         $db = Database::getInstance();
         $prefix = $db->getPrefix();
@@ -949,18 +1021,18 @@ class POSController extends BaseController {
             
             // Find first matching rule (highest priority wins)
             foreach ($taxRules as $rule) {
-                // Check category-based rules
+                // Check category-based rules (use original price for category matching)
                 if ($rule['rule_type'] === 'category' && in_array($rule['category_id'], $productCategories)) {
                     return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
                 }
                 
-                // Check price range-based rules
+                // Check price range-based rules (use DISCOUNTED price for range matching)
                 if ($rule['rule_type'] === 'price_range') {
                     $minPrice = $rule['min_price'] ?? null;
                     $maxPrice = $rule['max_price'] ?? null;
                     
-                    $matchesMin = ($minPrice === null || $price >= floatval($minPrice));
-                    $matchesMax = ($maxPrice === null || $price <= floatval($maxPrice));
+                    $matchesMin = ($minPrice === null || $priceForRangeCheck >= floatval($minPrice));
+                    $matchesMax = ($maxPrice === null || $priceForRangeCheck <= floatval($maxPrice));
                     
                     if ($matchesMin && $matchesMax) {
                         return floatval($rule['tax_rate']) / 100; // Convert percentage to decimal
@@ -975,5 +1047,31 @@ class POSController extends BaseController {
             error_log("Error getting applicable tax rate: " . $e->getMessage());
             return $defaultTaxRate;
         }
+    }
+    
+    /**
+     * Extract tax from tax-inclusive price
+     * Formula: Tax Amount = Price Incl Tax - (Price Incl Tax / (1 + Tax Rate))
+     * @param float $priceInclTax - Price including tax (MRP)
+     * @param float $taxRate - Tax rate as decimal (e.g., 0.18 for 18%)
+     * @return array - ['base_price' => float, 'tax_amount' => float, 'tax_rate' => float]
+     */
+    private function extractTaxFromPrice($priceInclTax, $taxRate) {
+        if ($taxRate <= 0) {
+            return [
+                'base_price' => $priceInclTax,
+                'tax_amount' => 0,
+                'tax_rate' => 0
+            ];
+        }
+        
+        $basePrice = $priceInclTax / (1 + $taxRate);
+        $taxAmount = $priceInclTax - $basePrice;
+        
+        return [
+            'base_price' => round($basePrice, 2),
+            'tax_amount' => round($taxAmount, 2),
+            'tax_rate' => $taxRate
+        ];
     }
 }

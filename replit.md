@@ -81,6 +81,25 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 
 ## Recent Changes
 
+### November 28, 2025: **Tax Calculation Fixed** - Custom Rules Working Correctly
+
+**Tax Calculation Improvements:**
+- Fixed custom tax rules to use DISCOUNTED price for price-range matching
+- Tax now calculated AFTER all discounts (item, coupon, points, global %)
+- Cart-level discounts distributed proportionally across line items before tax extraction
+- Tax-inclusive formula: Tax = FinalPrice - (FinalPrice / (1 + TaxRate))
+
+**Edge Case Handling:**
+- Division by zero guard for fully-discounted carts
+- Negative line total clamping (min = 0)
+- Skip tax extraction for zero totals
+
+**Tax % Verification:**
+- Effective tax % = (total_tax / final_total) × 100
+- Matches requirement: Tax % = (tax_amount / line_total) × 100
+
+---
+
 ### November 13, 2025: **Coupon & Loyalty Points Feature Added** - Apply Discounts on POS
 
 **Coupon Code & Points Redemption ✓**
