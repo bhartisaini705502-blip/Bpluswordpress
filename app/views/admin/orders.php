@@ -321,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function initPage() {
+    window.storeSettings = <?php echo json_encode($storeSettings ?? []); ?>;
     var data = <?php echo json_encode($orders ?? []); ?>;
     if (data && Array.isArray(data)) {
         ordersArray = data;
@@ -421,6 +422,7 @@ function generateInvoiceHTML() {
     var tax = parseFloat(selectedOrder.tax_amount || 0).toFixed(2);
     var total = parseFloat(selectedOrder.total || 0).toFixed(2);
     var items = selectedOrder.items || [];
+    var storeSettings = window.storeSettings || {};
     
     var html = '';
     html += '<style>';
@@ -437,25 +439,34 @@ function generateInvoiceHTML() {
     html += '.item-name{font-weight:bold}';
     html += '.item-details{font-size:9px;color:#666}';
     html += '.text-right{text-align:right}';
+    html += '.tax-summary{font-size:9px;background:#f9f9f9;padding:8px;margin-bottom:10px}';
+    html += '.tax-summary div{display:flex;justify-content:space-between;margin-bottom:2px}';
     html += '.totals{border-top:1px dashed #000;padding-top:10px;margin-bottom:10px}';
     html += '.totals div{display:flex;justify-content:space-between;margin-bottom:5px;font-size:11px}';
     html += '.totals .grand-total{font-size:14px;font-weight:bold;border-top:2px solid #000;padding-top:8px;margin-top:8px}';
     html += '.payment-info{font-size:11px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed #000}';
     html += '.footer{text-align:center;font-size:10px;margin-top:15px}';
+    html += '.action-buttons{text-align:center;margin:20px 0;display:flex;gap:5px;justify-content:center;flex-wrap:wrap}';
+    html += '.action-buttons button{padding:10px 15px;font-size:12px;cursor:pointer;border:none;border-radius:4px;color:#fff}';
     html += '</style>';
     html += '<div class="receipt-container">';
     
     html += '<div class="receipt-header">';
-    html += '<div class="store-name">B-Plus POS</div>';
-    html += '<div class="store-details">Point of Sale System</div>';
+    html += '<div class="store-name">' + (storeSettings.store_name || 'B-Plus POS') + '</div>';
+    if (storeSettings.store_address) html += '<div class="store-details">' + storeSettings.store_address.replace(/\n/g, '<br>') + '</div>';
+    if (storeSettings.store_phone) html += '<div class="store-details">Tel: ' + storeSettings.store_phone + '</div>';
+    if (storeSettings.store_email) html += '<div class="store-details">Email: ' + storeSettings.store_email + '</div>';
+    if (storeSettings.store_gstin) html += '<div class="store-details">GSTIN: ' + storeSettings.store_gstin + '</div>';
     html += '</div>';
     
     html += '<div class="receipt-info">';
     html += '<div><span>Receipt #:</span><strong>' + selectedOrder.order_number + '</strong></div>';
     html += '<div><span>Date:</span><span>' + new Date(selectedOrder.created_at).toLocaleString() + '</span></div>';
+    if (selectedOrder.customer_name) html += '<div><span>Customer:</span><span>' + selectedOrder.customer_name + '</span></div>';
     html += '<div><span>Cashier:</span><span>' + (selectedOrder.cashier_name || 'N/A') + '</span></div>';
     html += '</div>';
     
+    var taxBreakdown = {};
     if (items && items.length > 0) {
         html += '<table class="items-table">';
         html += '<thead><tr><th>Item</th><th class="text-right">Qty</th><th class="text-right">Price</th><th class="text-right">Total</th></tr></thead>';
@@ -463,33 +474,48 @@ function generateInvoiceHTML() {
         
         items.forEach(function(item) {
             var qty = parseFloat(item.quantity || 0);
-            var price = parseFloat(item.price || 0);
-            var amount = qty * price;
+            var lineSubtotal = parseFloat(item.line_subtotal || 0);
+            var lineTotal = parseFloat(item.total || 0);
             var itemTax = parseFloat(item.tax_amount || 0);
-            var finalPrice = amount + itemTax;
+            var unitPrice = (qty > 0) ? (lineSubtotal / qty) : 0;
+            var regularPrice = parseFloat(item.regular_price || 0);
+            var mrp = regularPrice > 0 ? regularPrice : unitPrice;
+            var mrpDiscount = (mrp - unitPrice) * qty;
+            var couponDiscount = lineSubtotal - lineTotal;
+            var totalDiscount = mrpDiscount + couponDiscount;
+            var finalPrice = lineTotal + itemTax;
+            var taxPct = (itemTax > 0 && lineTotal > 0) ? ((itemTax / lineTotal) * 100).toFixed(2) : 0;
+            
+            var taxKey = parseFloat(taxPct).toFixed(2);
+            if (!taxBreakdown[taxKey]) taxBreakdown[taxKey] = 0;
+            taxBreakdown[taxKey] += itemTax;
             
             html += '<tr><td><div class="item-name">' + (item.product_name || 'Product') + '</div>';
             html += '<div class="item-details">';
-            html += 'Price: ₹' + price.toFixed(2) + ' × ' + qty + '<br>';
-            if (itemTax > 0) {
-                var taxPct = (itemTax / amount * 100).toFixed(2);
-                html += 'Tax @ ' + taxPct + '%: ₹' + itemTax.toFixed(2) + '<br>';
-            }
+            html += 'MRP: ₹' + mrp.toFixed(2) + ' × ' + qty + '<br>';
+            if (totalDiscount > 0) html += 'Discount: ₹' + totalDiscount.toFixed(2) + '<br>';
+            if (itemTax > 0) html += 'Tax @ ' + taxPct + '%: ₹' + itemTax.toFixed(2) + '<br>';
             html += 'Final: ₹' + finalPrice.toFixed(2);
             html += '</div></td>';
             html += '<td class="text-right">' + qty + '</td>';
-            html += '<td class="text-right">₹' + price.toFixed(2) + '</td>';
+            html += '<td class="text-right">₹' + unitPrice.toFixed(2) + '</td>';
             html += '<td class="text-right">₹' + finalPrice.toFixed(2) + '</td></tr>';
         });
         
         html += '</tbody></table>';
     }
     
+    if (Object.keys(taxBreakdown).length > 0) {
+        html += '<div class="tax-summary"><strong>Tax Breakdown:</strong>';
+        for (var rate in taxBreakdown) {
+            html += '<div><span>GST @ ' + rate + '%:</span><span>₹' + taxBreakdown[rate].toFixed(2) + '</span></div>';
+        }
+        html += '</div>';
+    }
+    
     html += '<div class="totals">';
     html += '<div><span>Subtotal:</span><span>₹' + subtotal + '</span></div>';
-    if (parseFloat(discount) > 0) {
-        html += '<div><span>Discount:</span><span>-₹' + discount + '</span></div>';
-    }
+    if (parseFloat(discount) > 0) html += '<div><span>Discount:</span><span>-₹' + discount + '</span></div>';
     html += '<div><span>Tax:</span><span>₹' + tax + '</span></div>';
     html += '<div class="grand-total"><span>TOTAL:</span><span>₹' + total + '</span></div>';
     html += '</div>';
@@ -499,8 +525,9 @@ function generateInvoiceHTML() {
     html += '</div>';
     
     html += '<div class="footer">';
-    html += '<div style="margin-top:15px;font-weight:bold;">Thank you for your business!</div>';
-    html += '<div style="margin-top:5px;font-size:8px;">Powered by B-Plus POS</div>';
+    html += '<div style="margin-top:15px;font-weight:bold;">' + (storeSettings.receipt_footer || 'Thank you for your business!') + '</div>';
+    if (storeSettings.receipt_terms) html += '<div style="margin-top:10px;font-size:8px;">' + storeSettings.receipt_terms.replace(/\n/g, '<br>') + '</div>';
+    html += '<div style="margin-top:15px;font-weight:bold;">Powered by B-Plus POS</div>';
     html += '</div>';
     
     html += '</div>';
@@ -606,12 +633,22 @@ function printInvoice(orderId) {
     
     html += '</div>';
     
-    html += '<div class="action-buttons no-print">';
-    html += '<button onclick="window.print()" style="background:#10b981;">🖨️ Print Receipt</button>';
-    html += '<button onclick="window.close()" style="background:#6b7280;">✕ Close</button>';
+    html += '<div class="action-buttons no-print" style="text-align:center;margin:20px 0;">';
+    html += '<button onclick="window.print()" style="background:#10b981;margin:5px;padding:10px 15px;border:none;color:#fff;border-radius:4px;cursor:pointer;">🖨️ Print</button>';
+    html += '<button onclick="shareWhatsApp()" style="background:#25d366;margin:5px;padding:10px 15px;border:none;color:#fff;border-radius:4px;cursor:pointer;">📱 WhatsApp</button>';
+    html += '<button onclick="emailReceipt()" style="background:#3b82f6;margin:5px;padding:10px 15px;border:none;color:#fff;border-radius:4px;cursor:pointer;">📧 Email</button>';
+    html += '<button onclick="downloadPDF()" style="background:#f59e0b;margin:5px;padding:10px 15px;border:none;color:#fff;border-radius:4px;cursor:pointer;">📄 PDF</button>';
+    html += '<button onclick="window.close()" style="background:#6b7280;margin:5px;padding:10px 15px;border:none;color:#fff;border-radius:4px;cursor:pointer;">✕ Close</button>';
     html += '</div>';
     
-    html += '<script>window.addEventListener("DOMContentLoaded",function(){setTimeout(function(){window.print()},500)});document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="p"){e.preventDefault();window.print()}if(e.key==="Escape"){window.close()}});</scr' + 'ipt>';
+    html += '<script>';
+    html += 'var printOrderId = ' + order.id + ';';
+    html += 'window.addEventListener("DOMContentLoaded",function(){setTimeout(function(){window.print()},500)});';
+    html += 'document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key==="p"){e.preventDefault();window.print()}if(e.key==="Escape"){window.close()}});';
+    html += 'function shareWhatsApp(){var phone=prompt("Enter WhatsApp number (with country code, e.g., 919876543210):");if(!phone)return;var cleanPhone=phone.replace(/\\D/g,"");if(cleanPhone.length<10){alert("Invalid number");return;}var msg="*' + (order.order_number || 'Receipt') + '*\\n";msg+="₹' + total + '\\nThank you!";window.open("https://wa.me/"+cleanPhone+"?text="+encodeURIComponent(msg));}';
+    html += 'function emailReceipt(){var email=prompt("Enter email address:");if(!email)return;if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){alert("Invalid email");return;}var btn=event.target;btn.disabled=true;btn.textContent="Sending...";fetch("/admin/send-receipt-email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({order_id:printOrderId,email:email})}).then(r=>r.json()).then(d=>{alert(d.success?"Email sent!":"Error: "+d.message);}).catch(e=>{alert("Error: "+e.message);}).finally(()=>{btn.disabled=false;btn.textContent="📧 Email";});}';
+    html += 'function downloadPDF(){alert("Click Print and select Save as PDF");window.print();}';
+    html += '</scr' + 'ipt>';
     html += '</body></html>';
 
     var w = window.open('', '', 'width=900,height=700');

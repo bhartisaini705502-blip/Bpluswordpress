@@ -111,6 +111,7 @@ $router->post('/admin/users/save', 'AdminController@saveUser');
 $router->post('/admin/users/delete/{userId}', 'AdminController@deleteUser');
 $router->get('/admin/settings', 'AdminController@settings');
 $router->post('/admin/settings/save', 'AdminController@saveSettings');
+$router->post('/admin/send-receipt-email', 'AdminController@sendReceiptEmail');
 $router->get('/admin/reports', 'AdminController@reports');
 $router->get('/admin/products', 'AdminController@products');
 $router->get('/admin/customers', 'AdminController@customers');

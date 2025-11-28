@@ -432,19 +432,196 @@ class AdminController extends BaseController {
             $stmt = $db->query("
                 SELECT 
                     oi.*,
-                    p.post_title as product_name
+                    p.post_title as product_name,
+                    pm.meta_value as regular_price
                 FROM pos_order_items oi
                 LEFT JOIN {$prefix}posts p ON oi.product_id = p.ID
+                LEFT JOIN {$prefix}postmeta pm ON oi.product_id = pm.post_id AND pm.meta_key = '_regular_price'
                 WHERE oi.order_id = ?
                 ORDER BY oi.id ASC
             ", [$order['id']]);
             $order['items'] = $stmt->fetchAll();
         }
         
+        // Get store settings for receipt
+        $storeSettings = $this->getReceiptSettings();
+        
         $this->view('admin/orders', [
             'title' => 'Order Management',
-            'orders' => $orders
+            'orders' => $orders,
+            'storeSettings' => $storeSettings
         ]);
+    }
+    
+    /**
+     * Get receipt settings from pos_settings table
+     */
+    private function getReceiptSettings() {
+        $db = Database::getInstance();
+        
+        $stmt = $db->query("
+            SELECT setting_key, setting_value 
+            FROM pos_settings 
+            WHERE setting_key IN ('store_name', 'store_address', 'store_phone', 'store_email', 'store_gstin', 'receipt_footer', 'receipt_terms')
+        ");
+        $settings = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $settings[$row['setting_key']] = $row['setting_value'];
+        }
+        
+        // Set defaults
+        return [
+            'store_name' => $settings['store_name'] ?? 'B-Plus POS',
+            'store_address' => $settings['store_address'] ?? '',
+            'store_phone' => $settings['store_phone'] ?? '',
+            'store_email' => $settings['store_email'] ?? '',
+            'store_gstin' => $settings['store_gstin'] ?? '',
+            'receipt_footer' => $settings['receipt_footer'] ?? 'Thank you for your business!',
+            'receipt_terms' => $settings['receipt_terms'] ?? ''
+        ];
+    }
+    
+    /**
+     * Send Receipt Email
+     */
+    public function sendReceiptEmail() {
+        $this->requireAuth();
+        
+        if (!isPost()) {
+            $this->json(['success' => false, 'message' => 'Invalid request'], 400);
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        $orderId = (int) ($data['order_id'] ?? 0);
+        $email = sanitize($data['email'] ?? '');
+        
+        if (!$orderId || !$email) {
+            $this->json(['success' => false, 'message' => 'Missing order ID or email'], 400);
+        }
+        
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->json(['success' => false, 'message' => 'Invalid email address'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $prefix = $db->getPrefix();
+            
+            // Get order details
+            $stmt = $db->query("
+                SELECT o.*, u.display_name as cashier_name, c.display_name as customer_name
+                FROM pos_orders o
+                LEFT JOIN {$prefix}users u ON o.user_id = u.ID
+                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
+                WHERE o.id = ?
+            ", [$orderId]);
+            $order = $stmt->fetch();
+            
+            if (!$order) {
+                $this->json(['success' => false, 'message' => 'Order not found'], 404);
+            }
+            
+            // Get order items
+            $stmt = $db->query("
+                SELECT oi.* FROM pos_order_items oi
+                WHERE oi.order_id = ?
+            ", [$orderId]);
+            $items = $stmt->fetchAll();
+            $order['items'] = $items;
+            
+            // Get store settings
+            $stmt = $db->query("
+                SELECT setting_key, setting_value FROM pos_settings 
+                WHERE setting_key IN ('store_name', 'store_address', 'store_phone', 'store_email', 'store_gstin')
+            ");
+            $storeSettings = [];
+            foreach ($stmt->fetchAll() as $row) {
+                $storeSettings[$row['setting_key']] = $row['setting_value'];
+            }
+            
+            // Prepare receipt HTML for email
+            $receiptHtml = $this->generateReceiptHtmlForEmail($order, $items, $storeSettings);
+            
+            // Send email
+            $subject = "Receipt #" . $order['order_number'] . " - B-Plus POS";
+            $headers = "MIME-Version: 1.0" . "\r\n";
+            $headers .= "Content-type: text/html; charset=UTF-8" . "\r\n";
+            $headers .= "From: " . ($storeSettings['store_email'] ?? 'noreply@bpluspro.com') . "\r\n";
+            
+            $mailResult = mail($email, $subject, $receiptHtml, $headers);
+            
+            if ($mailResult) {
+                $this->json(['success' => true, 'message' => 'Email sent successfully']);
+            } else {
+                $this->json(['success' => false, 'message' => 'Failed to send email'], 500);
+            }
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Generate receipt HTML for email
+     */
+    private function generateReceiptHtmlForEmail($order, $items, $storeSettings) {
+        $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>';
+        $html .= 'body{font-family:Arial,sans-serif;background:#f5f5f5}';
+        $html .= '.container{max-width:600px;margin:0 auto;background:#fff;padding:20px;border-radius:8px}';
+        $html .= '.header{text-align:center;border-bottom:2px solid #667eea;padding-bottom:15px;margin-bottom:15px}';
+        $html .= '.header h1{margin:0;color:#333;font-size:24px}';
+        $html .= '.receipt-info{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px;font-size:13px}';
+        $html .= '.table{width:100%;border-collapse:collapse;margin-bottom:20px}';
+        $html .= '.table th{background:#f0f0f0;padding:10px;text-align:left;font-weight:600;border-bottom:2px solid #667eea}';
+        $html .= '.table td{padding:10px;border-bottom:1px solid #eee}';
+        $html .= '.summary{background:#f9f9f9;padding:15px;border-radius:4px;margin-bottom:15px}';
+        $html .= '.summary-row{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}';
+        $html .= '.total-row{font-size:18px;font-weight:bold;border-top:2px solid #667eea;padding-top:10px;margin-top:10px;color:#667eea}';
+        $html .= '.footer{text-align:center;margin-top:20px;padding-top:15px;border-top:1px solid #ddd;font-size:12px;color:#999}';
+        $html .= '</style></head><body>';
+        
+        $html .= '<div class="container">';
+        $html .= '<div class="header"><h1>' . htmlspecialchars($storeSettings['store_name'] ?? 'B-Plus POS') . '</h1></div>';
+        
+        $html .= '<div class="receipt-info">';
+        $html .= '<div><strong>Receipt #:</strong><br>' . htmlspecialchars($order['order_number']) . '</div>';
+        $html .= '<div><strong>Date:</strong><br>' . date('d-M-Y h:i A', strtotime($order['created_at'])) . '</div>';
+        if ($order['customer_name']) $html .= '<div><strong>Customer:</strong><br>' . htmlspecialchars($order['customer_name']) . '</div>';
+        $html .= '<div><strong>Cashier:</strong><br>' . htmlspecialchars($order['cashier_name'] ?? 'N/A') . '</div>';
+        $html .= '</div>';
+        
+        $html .= '<table class="table"><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Total</th></tr></thead><tbody>';
+        foreach ($items as $item) {
+            $qty = $item['quantity'];
+            $price = $item['price'];
+            $total = $item['total'];
+            $tax = $item['tax_amount'];
+            $html .= '<tr><td>' . htmlspecialchars($item['product_name'] ?? 'Product') . '</td>';
+            $html .= '<td style="text-align:right">' . $qty . '</td>';
+            $html .= '<td style="text-align:right">₹' . number_format($price, 2) . '</td>';
+            $html .= '<td style="text-align:right">₹' . number_format($total + $tax, 2) . '</td></tr>';
+        }
+        $html .= '</tbody></table>';
+        
+        $html .= '<div class="summary">';
+        $html .= '<div class="summary-row"><span>Subtotal:</span><span>₹' . number_format($order['subtotal'], 2) . '</span></div>';
+        if ($order['discount_amount'] > 0) {
+            $html .= '<div class="summary-row"><span>Discount:</span><span>-₹' . number_format($order['discount_amount'], 2) . '</span></div>';
+        }
+        $html .= '<div class="summary-row"><span>Tax:</span><span>₹' . number_format($order['tax_amount'], 2) . '</span></div>';
+        $html .= '<div class="summary-row total-row"><span>TOTAL:</span><span>₹' . number_format($order['total'], 2) . '</span></div>';
+        $html .= '</div>';
+        
+        $html .= '<div class="summary">';
+        $html .= '<strong>Payment Method:</strong> ' . strtoupper(htmlspecialchars($order['payment_method'] ?? 'CASH'));
+        $html .= '</div>';
+        
+        $html .= '<div class="footer">';
+        $html .= '<p>Thank you for your business!</p>';
+        $html .= '<p>Powered by B-Plus POS</p>';
+        $html .= '</div>';
+        
+        $html .= '</div></body></html>';
+        return $html;
     }
     
     /**
