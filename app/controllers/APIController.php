@@ -1486,15 +1486,30 @@ class APIController extends BaseController {
     
     /**
      * Get applicable tax rate for a product (based on custom tax rules)
+     * Accepts either product ID or barcode as parameter
      */
     public function getProductTaxRate($productId) {
-        $this->requireAuth();
         
-        $productId = (int) $productId;
         $db = Database::getInstance();
         $prefix = $db->getPrefix();
         
         try {
+            // Try to find product by ID first, then by barcode
+            $actualProductId = (int) $productId;
+            
+            if ($actualProductId === 0) {
+                // Not a numeric ID, try to find by barcode
+                $stmt = $db->query("
+                    SELECT pm.post_id FROM {$prefix}postmeta pm
+                    WHERE pm.meta_key = '_ywbc_barcode_display_value' AND pm.meta_value = ?
+                    LIMIT 1
+                ", [$productId]);
+                $result = $stmt->fetch();
+                if ($result) {
+                    $actualProductId = (int) $result['post_id'];
+                }
+            }
+            
             // Get product details
             $stmt = $db->query("
                 SELECT p.ID, pm1.meta_value as price, pm2.meta_value as tax_class, pm3.meta_value as tax_status
@@ -1504,7 +1519,7 @@ class APIController extends BaseController {
                 LEFT JOIN {$prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_tax_status'
                 WHERE p.ID = ? AND p.post_type = 'product'
                 LIMIT 1
-            ", [$productId]);
+            ", [$actualProductId]);
             
             $product = $stmt->fetch();
             if (!$product) {
@@ -1552,7 +1567,7 @@ class APIController extends BaseController {
             
             $this->json([
                 'success' => true,
-                'product_id' => $productId,
+                'product_id' => $actualProductId,
                 'tax_rate' => $taxRate,
                 'tax_percent' => $taxRate * 100
             ]);
