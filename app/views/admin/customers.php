@@ -482,7 +482,7 @@
                     <i class="fas fa-search"></i>
                     <input type="text" id="searchInput" placeholder="Search by name, email, phone or username..." onkeyup="handleSearch(event)">
                 </div>
-                <button class="btn-action btn-primary-custom" onclick="loadCustomers(1)">
+                <button class="btn-action btn-primary-custom" onclick="performSearch()">
                     <i class="fas fa-search"></i> Search
                 </button>
                 <button class="btn-action btn-secondary-custom" onclick="resetSearch()">
@@ -705,6 +705,7 @@
 
         // Load customers
         function loadCustomers(page = 1) {
+            if (!page || page < 1) page = 1;
             currentPage = page;
             const offset = (page - 1) * itemsPerPage;
 
@@ -714,14 +715,14 @@
                 data: {
                     limit: itemsPerPage,
                     offset: offset,
-                    search: currentSearch
+                    search: currentSearch || ''
                 },
                 success: function(response) {
                     if (response.success) {
                         displayCustomers(response.customers || []);
-                        displayPagination(response.pagination);
-                    } else {
-                        showError('Failed to load customers');
+                        if (response.pagination) {
+                            displayPagination(response.pagination, page);
+                        }
                     }
                 },
                 error: function() {
@@ -781,7 +782,7 @@
         }
 
         // Display pagination
-        function displayPagination(pagination) {
+        function displayPagination(pagination, currentPageNum) {
             const wrapper = $('#paginationWrapper');
             wrapper.empty();
 
@@ -789,16 +790,16 @@
 
             let html = '<ul class="pagination">';
 
-            if (currentPage > 1) {
-                html += `<li><a class="page-link" onclick="loadCustomers(${currentPage - 1})">← Previous</a></li>`;
+            if (currentPageNum > 1) {
+                html += `<li><a class="page-link" href="javascript:loadCustomers(${currentPageNum - 1})">← Previous</a></li>`;
             }
 
             for (let i = 1; i <= pagination.total_pages; i++) {
-                html += `<li><a class="page-link ${i === currentPage ? 'active' : ''}" onclick="loadCustomers(${i})">${i}</a></li>`;
+                html += `<li><a class="page-link ${i === currentPageNum ? 'active' : ''}" href="javascript:loadCustomers(${i})">${i}</a></li>`;
             }
 
-            if (currentPage < pagination.total_pages) {
-                html += `<li><a class="page-link" onclick="loadCustomers(${currentPage + 1})">Next →</a></li>`;
+            if (currentPageNum < pagination.total_pages) {
+                html += `<li><a class="page-link" href="javascript:loadCustomers(${currentPageNum + 1})">Next →</a></li>`;
             }
 
             html += '</ul>';
@@ -806,15 +807,22 @@
         }
 
         // Search
+        function performSearch() {
+            currentSearch = $('#searchInput').val().trim();
+            currentPage = 1;
+            loadCustomers(1);
+        }
+
         function handleSearch(event) {
             if (event.key === 'Enter') {
-                loadCustomers(1);
+                performSearch();
             }
         }
 
         function resetSearch() {
             $('#searchInput').val('');
             currentSearch = '';
+            currentPage = 1;
             loadCustomers(1);
         }
 
