@@ -79,6 +79,7 @@ $router->put('/api/customer/{customerId}', 'APIController@updateCustomer');
 $router->delete('/api/customers/{customerId}', 'APIController@deleteCustomer');
 $router->delete('/api/customer/{customerId}', 'APIController@deleteCustomer');
 $router->get('/api/customers/{customerId}/points', 'APIController@getCustomerPoints');
+$router->get('/api/customer/{customerId}/store-credit', 'APIController@getCustomerStoreCredit');
 $router->post('/api/coupons/validate', 'APIController@validateCoupon');
 $router->post('/api/points/redeem', 'APIController@redeemPoints');
 $router->post('/api/cart/add', 'APIController@addToCart');

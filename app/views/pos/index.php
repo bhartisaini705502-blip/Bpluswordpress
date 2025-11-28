@@ -1382,6 +1382,8 @@
         // Global variables
         let cart = {};
         let selectedCustomer = null;
+        let customerStoreCredit = 0;
+        let storeCreditApplied = false;
         let currentPage = 1;
         let isLoading = false;
         let hasMore = true;
@@ -2129,6 +2131,18 @@
             if (Object.keys(cart).length === 0) return;
 
             const paymentMethod = $('#paymentMethod').val();
+            
+            // Handle store credit payment
+            if (paymentMethod === 'store_credit' && !selectedCustomer) {
+                alert('Please select a customer to use store credit!');
+                return;
+            }
+            
+            if (paymentMethod === 'store_credit' && customerStoreCredit <= 0) {
+                alert('This customer has no available store credit!');
+                return;
+            }
+            
             const orderData = {
                 cart: cart,
                 customer_id: selectedCustomer ? selectedCustomer.id : 0,
@@ -2138,6 +2152,8 @@
                 coupon_discount: appliedCoupon ? appliedCoupon.discount_amount : 0,
                 points_redeemed: redeemedPoints ? redeemedPoints.points : 0,
                 points_discount: redeemedPoints ? redeemedPoints.discount_amount : 0,
+                store_credit_applied: storeCreditApplied,
+                store_credit_amount: storeCreditApplied ? Math.min(customerStoreCredit, getCartTotal()) : 0,
                 csrf_token: CSRF_TOKEN
             };
 
@@ -2151,6 +2167,8 @@
                         // Clear cart and reset
                         cart = {};
                         selectedDiscount = 0;
+                        storeCreditApplied = false;
+                        customerStoreCredit = 0;
                         $('#discountPercent').val(0);
                         removeCoupon();
                         removeRedeemedPoints();

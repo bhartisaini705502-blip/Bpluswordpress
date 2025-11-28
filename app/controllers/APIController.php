@@ -1627,6 +1627,97 @@ class APIController extends BaseController {
     }
     
     /**
+     * Get customer store credits
+     */
+    public function getCustomerStoreCredit($customerId) {
+        $this->requireAuth();
+        
+        $customerId = (int) $customerId;
+        if (!$customerId) {
+            $this->json(['success' => false, 'message' => 'Customer ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            
+            // Get total store credit balance
+            $stmt = $db->query("
+                SELECT COALESCE(SUM(balance), 0) as total_balance 
+                FROM pos_store_credit 
+                WHERE customer_id = ? AND status = 'active'
+            ", [$customerId]);
+            
+            $result = $stmt->fetch();
+            $totalBalance = floatval($result['total_balance'] ?? 0);
+            
+            // Get individual credits
+            $stmt = $db->query("
+                SELECT id, credit_number, amount, balance, source_type, created_at
+                FROM pos_store_credit
+                WHERE customer_id = ? AND status = 'active'
+                ORDER BY created_at DESC
+            ", [$customerId]);
+            
+            $credits = $stmt->fetchAll();
+            
+            $this->json([
+                'success' => true,
+                'total_balance' => $totalBalance,
+                'credits' => $credits
+            ]);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Use store credit for payment
+     */
+    public function useStoreCredit() {
+        $this->requireAuth();
+        $data = $this->getJsonData();
+        
+        $customerId = (int) ($data['customer_id'] ?? 0);
+        $amount = floatval($data['amount'] ?? 0);
+        $orderId = (int) ($data['order_id'] ?? 0);
+        
+        if (!$customerId || $amount <= 0) {
+            $this->json(['success' => false, 'message' => 'Invalid customer or amount'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            
+            // Get active store credit
+            $stmt = $db->query("
+                SELECT * FROM pos_store_credit 
+                WHERE customer_id = ? AND status = 'active' AND balance > 0
+                ORDER BY created_at ASC
+                LIMIT 1
+            ", [$customerId]);
+            
+            $credit = $stmt->fetch();
+            if (!$credit || $credit['balance'] < $amount) {
+                $this->json(['success' => false, 'message' => 'Insufficient store credit balance'], 400);
+                return;
+            }
+            
+            $newBalance = $credit['balance'] - $amount;
+            $stmt = $db->query("UPDATE pos_store_credit SET balance = ? WHERE id = ?", [$newBalance, $credit['id']]);
+            
+            // Log transaction
+            $stmt = $db->query("
+                INSERT INTO pos_store_credit_transactions (credit_id, order_id, type, amount_used, remaining_balance, description, processed_by, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+            ", [$credit['id'], $orderId, 'use', $amount, $newBalance, 'Store credit used for order', get_current_user_id()]);
+            
+            $this->json(['success' => true, 'message' => 'Store credit applied', 'remaining_balance' => $newBalance]);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
      * Get order details with items
      */
     public function getOrder($orderId) {
