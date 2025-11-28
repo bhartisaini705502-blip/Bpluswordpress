@@ -988,6 +988,16 @@
                     <small>Point of Sale System</small>
                 </div>
             </div>
+            
+            <!-- Selected Customer Details in Header -->
+            <div id="headerCustomerSection" style="display: none; flex: 1; margin: 0 20px; padding: 8px 15px; background: rgba(255,255,255,0.1); border-radius: 6px; min-width: 250px;">
+                <div style="font-size: 12px; color: #fff; line-height: 1.4;">
+                    <strong id="headerCustomerName" style="font-size: 13px;">--</strong><br>
+                    <small id="headerCustomerContact" style="opacity: 0.9;">--</small><br>
+                    <small id="headerCustomerCredit" style="color: #ffd700;">Store Credit: ₹<span id="headerCreditAmount">0.00</span></small>
+                </div>
+            </div>
+            
             <div class="pos-user-section">
                 <button onclick="openCashierReturns()" class="pos-logout-btn" style="background: #f59e0b; margin-right: 8px;" title="Process Returns & Exchanges">
                     <i class="fas fa-undo"></i> Returns
@@ -1058,27 +1068,30 @@
         <!-- Cart Sidebar -->
         <div class="cart-sidebar">
             <div class="cart-header">
-                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px;">
-                    <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px;">
+                    <div style="flex: 1;">
                         <span><i class="fas fa-shopping-cart"></i> Cart</span>
                         <span class="cart-badge" id="cartBadge">0 items</span>
                     </div>
-                    <div style="text-align: right; font-size: 12px; flex: 1;">
-                        <div id="cartCustomerName" style="font-weight: 600; color: #fff; display: none;">--</div>
-                        <div id="cartStoreCredit" style="font-size: 11px; color: #ffd700; display: none;">
-                            Store Credit: ₹<span id="cartStoreCreditAmount">0.00</span>
+                    <!-- Coupon Input in Cart Header -->
+                    <div id="cartHeaderCoupon" style="display: none; flex: 1; min-width: 180px;">
+                        <div style="display: flex; gap: 4px; align-items: center;">
+                            <input type="text" id="cartHeaderCouponCode" placeholder="Coupon" style="flex: 1; padding: 4px 8px; border-radius: 4px; border: 1px solid #ddd; font-size: 11px; text-transform: uppercase;">
+                            <button onclick="applyCouponFromHeader()" style="padding: 4px 8px; background: #667eea; color: white; border: none; border-radius: 4px; font-size: 10px; cursor: pointer;">
+                                <i class="fas fa-check"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Customer Info with Store Credits -->
+            <!-- Customer Info - Hidden (moved to header) -->
             <div class="customer-info-box" id="selectedCustomerBox" style="display: none;">
                 <div class="selected-customer">
                     <div>
-                        <div class="customer-name" id="selectedCustomerName">--</div>
-                        <div class="customer-email" id="selectedCustomerEmail">--</div>
-                        <div id="storeCreditDisplay" style="margin-top: 6px; padding: 6px; background: #fff3cd; border-radius: 4px; font-size: 12px; display: none;">
+                        <div class="customer-name" id="selectedCustomerName" style="display: none;">--</div>
+                        <div class="customer-email" id="selectedCustomerEmail" style="display: none;">--</div>
+                        <div id="storeCreditDisplay" style="display: none;">
                             <strong style="color: #856404;">Store Credit: ₹<span id="availableCredit">0.00</span></strong>
                             <button type="button" class="btn btn-sm btn-link p-0 float-end" onclick="toggleStoreCreditApplication()" style="font-size: 10px;">Apply</button>
                         </div>
@@ -1089,33 +1102,19 @@
                 </div>
             </div>
 
-            <!-- Coupon & Loyalty Points Section -->
-            <div class="rewards-section" id="rewardsSection" style="display: none;">
-                <!-- Coupon Code -->
-                <div class="coupon-box">
-                    <label class="form-label small mb-1">
-                        <i class="fas fa-tag"></i> Coupon Code
-                    </label>
-                    <div class="coupon-input-group">
-                        <input type="text" 
-                               id="couponCode" 
-                               placeholder="Enter coupon code"
-                               style="text-transform: uppercase;">
-                        <button onclick="applyCoupon()" class="coupon-apply-btn">
-                            <i class="fas fa-check"></i> Apply
-                        </button>
-                    </div>
-                    <div id="couponMessage" class="coupon-message" style="display: none;"></div>
-                    <div id="appliedCouponBox" class="applied-coupon-box" style="display: none;">
-                        <div class="applied-coupon-info">
-                            <span class="coupon-label"><i class="fas fa-tag"></i> <span id="appliedCouponCode"></span></span>
-                            <span class="coupon-savings">-₹<span id="appliedCouponAmount">0</span></span>
-                        </div>
-                        <button class="remove-coupon-btn" onclick="removeCoupon()">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
+            <!-- Applied Coupon Display -->
+            <div id="appliedCouponBox" class="applied-coupon-box" style="display: none; margin-bottom: 10px;">
+                <div class="applied-coupon-info">
+                    <span class="coupon-label"><i class="fas fa-tag"></i> <span id="appliedCouponCode"></span></span>
+                    <span class="coupon-savings">-₹<span id="appliedCouponAmount">0</span></span>
                 </div>
+                <button class="remove-coupon-btn" onclick="removeCoupon()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Loyalty Points Section -->
+            <div class="rewards-section" id="rewardsSection" style="display: none;">
 
                 <!-- Loyalty Points -->
                 <div class="loyalty-box" id="loyaltyBox" style="display: none;">
@@ -1516,26 +1515,26 @@
             return customer.text || customer.customer?.name || customer.id;
         }
 
-        // Update selected customer display
+        // Update selected customer display (moved to top header)
         function updateSelectedCustomerDisplay() {
             if (selectedCustomer) {
-                $('#selectedCustomerName').text(selectedCustomer.name);
-                $('#selectedCustomerEmail').text(selectedCustomer.email || selectedCustomer.phone || 'No contact');
-                $('#selectedCustomerBox').slideDown();
+                // Update header customer section
+                $('#headerCustomerName').text(selectedCustomer.name);
+                $('#headerCustomerContact').text(selectedCustomer.email || selectedCustomer.phone || 'No contact');
+                $('#headerCustomerSection').show();
                 
-                // Update cart header with customer name
-                $('#cartCustomerName').text(selectedCustomer.name).show();
+                // Show coupon input in cart header
+                $('#cartHeaderCoupon').show();
                 
                 // Show rewards section and fetch loyalty points
                 $('#rewardsSection').slideDown();
                 fetchCustomerLoyaltyPoints();
                 loadCustomerStoreCredit(selectedCustomer.id);
             } else {
-                $('#selectedCustomerBox').slideUp();
+                $('#headerCustomerSection').hide();
+                $('#cartHeaderCoupon').hide();
                 $('#rewardsSection').slideUp();
                 $('#loyaltyBox').hide();
-                $('#cartCustomerName').hide();
-                $('#cartStoreCredit').hide();
                 customerLoyaltyPoints = 0;
             }
         }
@@ -1544,10 +1543,9 @@
         function clearSelectedCustomer() {
             selectedCustomer = null;
             $('#customerSelect').val(null).trigger('change');
-            $('#selectedCustomerBox').slideUp();
+            $('#headerCustomerSection').hide();
+            $('#cartHeaderCoupon').hide();
             $('#rewardsSection').slideUp();
-            $('#cartCustomerName').hide();
-            $('#cartStoreCredit').hide();
             
             // Clear coupon and points
             removeCoupon();
@@ -1595,23 +1593,30 @@
                     if (response.success) {
                         customerStoreCredit = response.total_balance || 0;
                         $('#availableCredit').text(customerStoreCredit.toFixed(2));
-                        $('#cartStoreCreditAmount').text(customerStoreCredit.toFixed(2));
+                        $('#headerCreditAmount').text(customerStoreCredit.toFixed(2));
                         
                         if (customerStoreCredit > 0) {
-                            $('#storeCreditDisplay').slideDown();
-                            $('#cartStoreCredit').show();
+                            $('#storeCreditDisplay').show();
+                            $('#headerCustomerCredit').show();
                         } else {
-                            $('#storeCreditDisplay').slideUp();
-                            $('#cartStoreCredit').hide();
+                            $('#storeCreditDisplay').hide();
+                            $('#headerCustomerCredit').hide();
                         }
                     }
                 },
                 error: function() {
                     customerStoreCredit = 0;
-                    $('#storeCreditDisplay').slideUp();
-                    $('#cartStoreCredit').hide();
+                    $('#storeCreditDisplay').hide();
+                    $('#headerCustomerCredit').hide();
                 }
             });
+        }
+        
+        // Apply coupon from header input
+        function applyCouponFromHeader() {
+            const code = $('#cartHeaderCouponCode').val().trim().toUpperCase();
+            $('#couponCode').val(code);
+            applyCoupon();
         }
 
         // Update payment display for store credit
