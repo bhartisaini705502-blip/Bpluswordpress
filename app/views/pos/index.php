@@ -1896,12 +1896,12 @@
                 const item = cart[id];
                 itemCount += item.quantity;
                 
-                // MRP is the selling price from database (already tax-inclusive)
-                const mrp = item.price;
-                const regularPrice = item.regular_price || item.price;
-                const productDiscount = regularPrice > mrp ? (regularPrice - mrp) : 0;
+                // MRP is regular_price from database (already tax-inclusive)
+                const mrp = item.regular_price;
+                const salePrice = item.price;
+                const productDiscount = mrp - salePrice;
                 const itemDiscount = item.item_discount || 0;
-                const finalUnitPrice = mrp - itemDiscount;
+                const finalUnitPrice = salePrice - itemDiscount;
                 
                 const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
                 const taxPercent = (taxRate * 100).toFixed(2);
@@ -1958,7 +1958,7 @@
                                        class="item-discount-input" 
                                        value="${itemDiscount}" 
                                        min="0" 
-                                       max="${mrp}"
+                                       max="${salePrice}"
                                        onchange="updateItemDiscount(${id}, this.value)"
                                        placeholder="0"
                                        style="width: 100%; padding: 4px; border: 1.5px solid #e1e8ed; border-radius: 4px; font-size: 11px;">
