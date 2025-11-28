@@ -752,16 +752,15 @@ class AdminController extends BaseController {
             $stmt = $db->query("
                 INSERT INTO pos_returns (
                     order_id, return_type, return_reason, refund_amount, 
-                    refund_method, return_number, status, created_at, user_id
-                ) VALUES (?, ?, ?, ?, ?, ?, 'completed', NOW(), ?)
+                    refund_method, return_number, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'completed', NOW())
             ", [
                 $data['order_id'],
                 $data['return_type'],
                 $data['return_reason'],
                 $data['refund_amount'],
                 $data['refund_method'],
-                $returnNumber,
-                Session::get('user_id')
+                $returnNumber
             ]);
             
             $returnId = $db->lastInsertId();
@@ -844,8 +843,58 @@ class AdminController extends BaseController {
         
         try {
             $db = Database::getInstance();
+            
+            // Get return details
+            $stmt = $db->query("SELECT * FROM pos_returns WHERE id = ?", [$returnId]);
+            $return = $stmt->fetch();
+            
+            if (!$return) {
+                $this->json(['success' => false, 'message' => 'Return not found'], 400);
+                return;
+            }
+            
+            // Get order details to find customer
+            $stmt = $db->query("SELECT customer_id FROM pos_orders WHERE id = ?", [$return['order_id']]);
+            $order = $stmt->fetch();
+            
+            // If refund method is store_credit, create store credit entry
+            if ($return['refund_method'] === 'store_credit' && $order && $order['customer_id'] > 0) {
+                $creditNumber = 'SC-' . date('Ymd') . '-' . str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT);
+                
+                // Create store credit
+                $db->query("
+                    INSERT INTO pos_store_credit 
+                    (customer_id, credit_number, amount, balance, source_type, source_id, issued_by, status, created_at)
+                    VALUES (?, ?, ?, ?, 'refund', ?, ?, 'active', NOW())
+                ", [
+                    $order['customer_id'],
+                    $creditNumber,
+                    $return['refund_amount'],
+                    $return['refund_amount'],
+                    $return['order_id'],
+                    Session::get('user_id')
+                ]);
+                
+                $creditId = $db->lastInsertId();
+                
+                // Log store credit transaction
+                $db->query("
+                    INSERT INTO pos_store_credit_transactions 
+                    (store_credit_id, order_id, transaction_type, amount, balance_after, description, processed_by, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                ", [
+                    $creditId,
+                    $return['order_id'],
+                    'issue',
+                    $return['refund_amount'],
+                    $return['refund_amount'],
+                    'Store credit issued from return/refund',
+                    Session::get('user_id')
+                ]);
+            }
+            
             $db->query("UPDATE pos_returns SET status = 'completed' WHERE id = ?", [$returnId]);
-            $this->json(['success' => true, 'message' => 'Refund processed']);
+            $this->json(['success' => true, 'message' => 'Refund processed successfully']);
         } catch (Exception $e) {
             $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
         }
