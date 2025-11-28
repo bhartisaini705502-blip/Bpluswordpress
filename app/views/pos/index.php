@@ -3041,23 +3041,25 @@
                         `;
                         
                         // Display order items
-                        if (cashierOrderData.line_items && cashierOrderData.line_items.length > 0) {
+                        if (cashierOrderData.line_items && Array.isArray(cashierOrderData.line_items) && cashierOrderData.line_items.length > 0) {
                             cashierOrderData.line_items.forEach(item => {
+                                const itemPrice = parseFloat(item.total || item.price || 0);
+                                const itemQty = parseInt(item.quantity || 1);
                                 detailsHtml += `
                                     <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="font-size: 13px;">
                                         <div style="flex: 1;">
-                                            <strong>${escapeHtml(item.product_name || item.name || 'Product')}</strong><br>
-                                            <small>SKU: ${escapeHtml(item.product_id || '')}</small>
+                                            <strong>${escapeHtml(item.product_name || 'Product')}</strong><br>
+                                            <small>ID: ${escapeHtml(item.product_id || '')}</small>
                                         </div>
                                         <div style="text-align: right;">
-                                            <div>Qty: ${item.quantity || 1}</div>
-                                            <div>₹${parseFloat(item.total || item.price || 0).toFixed(2)}</div>
+                                            <div>Qty: ${itemQty}</div>
+                                            <div style="font-weight: 600;">₹${itemPrice.toFixed(2)}</div>
                                         </div>
                                     </div>
                                 `;
                             });
                         } else {
-                            detailsHtml += '<div class="text-muted p-2">No items found</div>';
+                            detailsHtml += '<div class="text-muted p-2"><i class="fas fa-box"></i> No items in this order</div>';
                         }
                         
                         detailsHtml += '</div></div>';

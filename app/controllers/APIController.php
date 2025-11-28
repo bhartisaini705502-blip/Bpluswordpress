@@ -391,6 +391,25 @@ class APIController extends BaseController {
             $orders = $stmt->fetchAll();
             
             if ($orders) {
+                // Fetch line items for each order
+                foreach ($orders as &$order) {
+                    $itemStmt = $db->query("
+                        SELECT 
+                            id,
+                            order_id,
+                            product_id,
+                            product_name,
+                            quantity,
+                            price,
+                            total
+                        FROM pos_order_items
+                        WHERE order_id = ?
+                        ORDER BY id ASC
+                    ", [$order['id']]);
+                    
+                    $order['line_items'] = $itemStmt->fetchAll();
+                }
+                
                 $this->json(['success' => true, 'orders' => $orders]);
             } else {
                 $this->json(['success' => false, 'message' => 'No orders found'], 404);
