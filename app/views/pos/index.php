@@ -1896,11 +1896,12 @@
                 const item = cart[id];
                 itemCount += item.quantity;
                 
-                const mrp = item.regular_price;
-                const salePrice = item.price;
-                const productDiscount = mrp - salePrice;
+                // MRP is the selling price from database (already tax-inclusive)
+                const mrp = item.price;
+                const regularPrice = item.regular_price || item.price;
+                const productDiscount = regularPrice > mrp ? (regularPrice - mrp) : 0;
                 const itemDiscount = item.item_discount || 0;
-                const finalUnitPrice = salePrice - itemDiscount;
+                const finalUnitPrice = mrp - itemDiscount;
                 
                 const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
                 const taxPercent = (taxRate * 100).toFixed(2);
