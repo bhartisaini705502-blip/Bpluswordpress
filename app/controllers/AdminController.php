@@ -917,11 +917,10 @@ class AdminController extends BaseController {
             
             $stmt = $db->query("
                 SELECT r.*, o.order_number as original_order_number, o.total as order_total,
-                       c.display_name as customer_name, u.display_name as cashier_name
+                       c.display_name as customer_name
                 FROM pos_returns r
                 LEFT JOIN pos_orders o ON r.order_id = o.id
                 LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
-                LEFT JOIN {$prefix}users u ON r.user_id = u.ID
                 WHERE r.id = ?
             ", [$returnId]);
             $return = $stmt->fetch();
@@ -970,6 +969,13 @@ class AdminController extends BaseController {
                 LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
                 WHERE r.id = ?
             ", [$returnId]);
+            $return = $stmt->fetch();
+            
+            if ($return) {
+                $this->json(['success' => true, 'return' => $return]);
+            } else {
+                $this->json(['success' => false, 'message' => 'Return not found'], 404);
+            }
             $return = $stmt->fetch();
             
             if ($return) {
