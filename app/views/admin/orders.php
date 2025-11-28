@@ -113,10 +113,10 @@
                         </td>
                         <td><?php echo date('M d, Y H:i', strtotime($order['created_at'])); ?></td>
                         <td>
-                            <button class="btn btn-sm btn-outline-primary" title="View Details">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewOrder(<?php echo $order['id']; ?>)" title="View Details">
                                 <i class="fas fa-eye"></i>
                             </button>
-                            <button class="btn btn-sm btn-outline-secondary" title="Print Receipt">
+                            <button class="btn btn-sm btn-outline-secondary" onclick="printOrder(<?php echo $order['id']; ?>)" title="Print Receipt">
                                 <i class="fas fa-print"></i>
                             </button>
                         </td>
@@ -134,7 +134,207 @@
     </div>
 </div>
 
+<!-- Order Details Modal -->
+<div class="modal fade" id="orderDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
+                <h5 class="modal-title">Order Details - <span id="orderNum">#</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" style="filter: brightness(0) invert(1);"></button>
+            </div>
+            <div class="modal-body" id="orderDetailsBody">
+                <div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="printOrderFromModal()"><i class="fas fa-print"></i> Print</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
+let currentOrderId = null;
+
+function viewOrder(orderId) {
+    currentOrderId = orderId;
+    const modal = new bootstrap.Modal(document.getElementById('orderDetailsModal'));
+    
+    $.ajax({
+        url: '/api/order/' + orderId,
+        method: 'GET',
+        success: function(response) {
+            if (response.success && response.data) {
+                const order = response.data.order;
+                const items = response.data.items || [];
+                
+                $('#orderNum').text('#' + order.order_number);
+                
+                let html = `
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Order ID:</strong> #${order.order_number}</p>
+                                <p><strong>Customer:</strong> ${order.customer_name || 'Walk-in'}</p>
+                                <p><strong>Date:</strong> ${new Date(order.created_at).toLocaleString()}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Cashier:</strong> ${order.cashier_name || 'N/A'}</p>
+                                <p><strong>Payment:</strong> ${order.payment_method || 'N/A'}</p>
+                                <p><strong>Status:</strong> <span class="badge bg-${order.order_status === 'completed' ? 'success' : (order.order_status === 'pending' ? 'warning' : 'danger')}">${order.order_status}</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h6 class="mb-3">Items Ordered:</h6>
+                    <div class="table-responsive" style="margin-bottom: 20px;">
+                        <table class="table table-sm">
+                            <thead style="background: #f0f0f0;">
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                
+                items.forEach(item => {
+                    html += `
+                        <tr>
+                            <td>${item.product_name || 'N/A'}</td>
+                            <td>${item.quantity}</td>
+                            <td>₹${parseFloat(item.price).toFixed(2)}</td>
+                            <td>₹${(item.quantity * item.price).toFixed(2)}</td>
+                        </tr>`;
+                });
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                        <div class="row text-end">
+                            <div class="col-md-8"><strong>Subtotal:</strong></div>
+                            <div class="col-md-4">₹${parseFloat(order.subtotal).toFixed(2)}</div>
+                        </div>
+                        <div class="row text-end">
+                            <div class="col-md-8"><strong>Discount:</strong></div>
+                            <div class="col-md-4" style="color: #27ae60;">-₹${parseFloat(order.discount_amount).toFixed(2)}</div>
+                        </div>
+                        <div class="row text-end">
+                            <div class="col-md-8"><strong>Tax:</strong></div>
+                            <div class="col-md-4">₹${parseFloat(order.tax_amount).toFixed(2)}</div>
+                        </div>
+                        <div class="row text-end mt-2" style="border-top: 2px solid #ddd; padding-top: 10px;">
+                            <div class="col-md-8"><h5><strong>Total:</strong></h5></div>
+                            <div class="col-md-4"><h5>₹${parseFloat(order.total).toFixed(2)}</h5></div>
+                        </div>
+                    </div>
+                `;
+                
+                $('#orderDetailsBody').html(html);
+                modal.show();
+            }
+        },
+        error: function() {
+            $('#orderDetailsBody').html('<div class="alert alert-danger">Error loading order details</div>');
+        }
+    });
+}
+
+function printOrder(orderId) {
+    currentOrderId = orderId;
+    $.ajax({
+        url: '/api/order/' + orderId,
+        method: 'GET',
+        success: function(response) {
+            if (response.success && response.data) {
+                printOrderReceipt(response.data);
+            }
+        },
+        error: function() {
+            alert('Error loading order for printing');
+        }
+    });
+}
+
+function printOrderFromModal() {
+    if (currentOrderId) {
+        printOrder(currentOrderId);
+    }
+}
+
+function printOrderReceipt(data) {
+    const order = data.order;
+    const items = data.items || [];
+    
+    let html = `
+        <html>
+        <head>
+            <title>Order Receipt #${order.order_number}</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .receipt { max-width: 400px; margin: 0 auto; border: 1px solid #ccc; padding: 20px; }
+                .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+                .items { margin: 20px 0; }
+                .item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+                .total { font-weight: bold; font-size: 18px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 10px 0; margin: 20px 0; text-align: right; }
+                .footer { text-align: center; font-size: 12px; color: #666; margin-top: 20px; }
+            </style>
+        </head>
+        <body>
+            <div class="receipt">
+                <div class="header">
+                    <h2>B-Plus POS</h2>
+                    <p>Order Receipt</p>
+                </div>
+                <p><strong>Order #:</strong> ${order.order_number}</p>
+                <p><strong>Date:</strong> ${new Date(order.created_at).toLocaleString()}</p>
+                <p><strong>Customer:</strong> ${order.customer_name || 'Walk-in'}</p>
+                <p><strong>Cashier:</strong> ${order.cashier_name || 'N/A'}</p>
+                
+                <div class="items">
+                    <h4>Items:</h4>`;
+    
+    items.forEach(item => {
+        html += `
+                    <div class="item">
+                        <span>${item.product_name || 'Product'} x${item.quantity}</span>
+                        <span>₹${(item.quantity * item.price).toFixed(2)}</span>
+                    </div>`;
+    });
+    
+    html += `
+                </div>
+                
+                <div class="total">
+                    <div>Subtotal: ₹${parseFloat(order.subtotal).toFixed(2)}</div>
+                    <div>Discount: -₹${parseFloat(order.discount_amount).toFixed(2)}</div>
+                    <div>Tax: ₹${parseFloat(order.tax_amount).toFixed(2)}</div>
+                    <div style="font-size: 20px; margin-top: 10px;">Total: ₹${parseFloat(order.total).toFixed(2)}</div>
+                </div>
+                
+                <p style="text-align: center;"><strong>Payment Method:</strong> ${order.payment_method || 'N/A'}</p>
+                
+                <div class="footer">
+                    <p>Thank you for your purchase!</p>
+                    <p>Printed on ${new Date().toLocaleString()}</p>
+                </div>
+            </div>
+            <script>
+                window.print();
+                setTimeout(() => window.close(), 1000);
+            </script>
+        </body>
+        </html>`;
+    
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write(html);
+    printWindow.document.close();
+}
+
 function toggleFilterPanel() {
     const panel = document.getElementById('filterPanel');
     panel.style.display = panel.style.display === 'none' ? 'block' : 'none';

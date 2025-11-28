@@ -1577,4 +1577,30 @@ class APIController extends BaseController {
             $this->json(['success' => false, 'message' => 'Error getting tax rate'], 500);
         }
     }
+    
+    /**
+     * Get order details with items
+     */
+    public function getOrder($orderId) {
+        $this->requireAuth();
+        
+        require_once ROOT_PATH . '/app/models/Order.php';
+        $orderModel = new Order();
+        
+        $order = $orderModel->getOrder($orderId);
+        if (!$order) {
+            $this->json(['success' => false, 'message' => 'Order not found'], 404);
+            return;
+        }
+        
+        $items = $orderModel->getOrderItems($orderId);
+        
+        $this->json([
+            'success' => true,
+            'data' => [
+                'order' => $order,
+                'items' => $items
+            ]
+        ]);
+    }
 }

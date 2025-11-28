@@ -100,6 +100,7 @@ $router->get('/api/categories', 'APIController@getCategories');
 $router->get('/api/receipt-settings', 'APIController@getReceiptSettings');
 $router->post('/api/receipt-settings', 'APIController@updateReceiptSettings');
 $router->get('/api/product-tax-rate/{productId}', 'APIController@getProductTaxRate');
+$router->get('/api/order/{orderId}', 'APIController@getOrder');
 
 // Admin routes
 $router->get('/admin', 'AdminController@index');
