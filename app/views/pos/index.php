@@ -1887,16 +1887,8 @@
                     tax_status: product.tax_status || 'taxable',
                     quantity: 1,
                     item_discount: 0, // Additional cashier discount
-                    tax_rate: null // Will be fetched from server
+                    tax_rate: product.tax_rate || 0.05 // Use 5% tax from product data
                 };
-                
-                // Fetch applicable tax rate from server
-                fetchProductTaxRate(product.id, function(taxRate) {
-                    if (taxRate !== null && cart[product.id]) {
-                        cart[product.id].tax_rate = taxRate;
-                        updateCartDisplay();
-                    }
-                });
             }
 
             updateCartDisplay();
@@ -1932,7 +1924,7 @@
                 const itemDiscount = item.item_discount || 0;
                 const finalUnitPrice = salePrice - itemDiscount;
                 
-                const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
+                const taxRate = item.tax_rate || (TAX_RATES[item.tax_class] || TAX_RATES['standard']);
                 const taxPercent = (taxRate * 100).toFixed(2);
                 const taxAmount = calculateProductTax(item) * item.quantity;
                 // Tax is already included in price, so don't add it again
