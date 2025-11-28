@@ -113,6 +113,27 @@
             flex-wrap: wrap;
         }
         
+        .pagination {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+            gap: 4px;
+            max-width: 100%;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        
+        .pagination .page-item {
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .pagination .page-link {
+            display: block;
+            padding: 6px 8px !important;
+            text-align: center;
+            font-size: 12px;
+        }
+        
         @media (max-width: 768px) {
             .content-wrapper {
                 padding: 15px;

@@ -53,11 +53,11 @@
         </div>
         
         <?php if ($totalPages > 1): ?>
-        <nav>
-            <ul class="pagination">
+        <nav style="margin-top: 20px;">
+            <ul class="pagination" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(40px, 1fr)); gap: 4px; max-width: 100%; padding: 0 !important; margin: 0 !important; list-style: none;">
                 <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                <li class="page-item <?php echo ($i == $currentPage) ? 'active' : ''; ?>">
-                    <a class="page-link" href="/products?page=<?php echo $i; ?>"><?php echo $i; ?></a>
+                <li class="page-item <?php echo ($i == $currentPage) ? 'active' : ''; ?>" style="display: inline-block; width: 100%;">
+                    <a class="page-link" href="/products?page=<?php echo $i; ?>" style="display: block; padding: 6px 8px; text-align: center; font-size: 12px;"><?php echo $i; ?></a>
                 </li>
                 <?php endfor; ?>
             </ul>
