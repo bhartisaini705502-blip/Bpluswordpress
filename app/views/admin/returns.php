@@ -134,6 +134,11 @@
                                 <i class="fas fa-money-bill"></i>
                             </button>
                             <?php endif; ?>
+                            <?php if ($status === 'completed'): ?>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewReturnReceipt(<?php echo $return['id']; ?>)" title="View Receipt">
+                                <i class="fas fa-receipt"></i>
+                            </button>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -226,6 +231,30 @@
                 <button type="button" class="btn btn-danger" id="submitReturnBtn" onclick="submitNewReturn()" disabled>
                     <i class="fas fa-check"></i> Process Return & Refund
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Return/Exchange Receipt Modal -->
+<div class="modal fade" id="receiptModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-receipt"></i> <span id="receiptTitle">Return Receipt</span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="receiptContent" style="font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.6;">
+                <!-- Receipt will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" onclick="downloadReceiptPDF()">
+                    <i class="fas fa-file-pdf"></i> Download PDF
+                </button>
+                <button type="button" class="btn btn-outline-primary" onclick="printReceipt()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -447,9 +476,10 @@ function submitNewReturn() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            alert('✅ Return Processed Successfully!\n\nOrder: ' + returnOrderData.order_number + '\nRefund Amount: ₹' + amount.toFixed(2) + '\nMethod: ' + method);
             bootstrap.Modal.getInstance(document.getElementById('newReturnModal')).hide();
-            setTimeout(() => location.reload(), 1000);
+            setTimeout(() => {
+                loadAndShowReturnReceipt(data.return_id);
+            }, 300);
         } else {
             alert('Error: ' + (data.message || 'Failed to process return'));
         }
@@ -630,9 +660,10 @@ function submitNewExchange() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            alert('✅ Exchange Processed Successfully!\n\nOriginal Order: ' + exchangeOrderData.order_number + '\nReplacement: ' + selectedReplacementProduct.name + '\nPrice Adjustment: ' + (priceDiff >= 0 ? '+' : '') + '₹' + priceDiff.toFixed(2));
             bootstrap.Modal.getInstance(document.getElementById('newExchangeModal')).hide();
-            setTimeout(() => location.reload(), 1000);
+            setTimeout(() => {
+                loadAndShowReturnReceipt(data.return_id);
+            }, 300);
         } else {
             alert('Error: ' + (data.message || 'Failed to process exchange'));
         }
@@ -726,6 +757,138 @@ function exportReturns() {
     const link = document.createElement('a');
     link.href = url;
     link.download = `returns_export_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+// RECEIPT FUNCTIONS
+function loadAndShowReturnReceipt(returnId) {
+    fetch(`/admin/get-return-receipt?id=${returnId}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                displayReturnReceipt(data.receipt);
+                const modal = new bootstrap.Modal(document.getElementById('receiptModal'));
+                modal.show();
+            }
+        });
+}
+
+function viewReturnReceipt(returnId) {
+    fetch(`/admin/get-return-receipt?id=${returnId}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                displayReturnReceipt(data.receipt);
+                const modal = new bootstrap.Modal(document.getElementById('receiptModal'));
+                modal.show();
+            } else {
+                alert('Error loading receipt: ' + data.message);
+            }
+        })
+        .catch(e => alert('Error: ' + e.message));
+}
+
+function displayReturnReceipt(receipt) {
+    const type = receipt.return_type === 'exchange' ? 'Exchange' : 'Return';
+    document.getElementById('receiptTitle').textContent = type + ' Receipt';
+    
+    let html = `
+        <div style="text-align: center; border-bottom: 1px dashed #666; padding-bottom: 10px; margin-bottom: 10px;">
+            <strong style="font-size: 14px;">B-PLUS POS SYSTEM</strong><br>
+            <small>${receipt.store_name || 'Store'}</small><br>
+            <small>${receipt.store_address || ''}</small><br>
+            <small>Ph: ${receipt.store_phone || ''}</small>
+        </div>
+        
+        <table style="width: 100%; margin-bottom: 10px;">
+            <tr><td><strong>${type} #:</strong></td><td style="text-align: right;"><strong>${receipt.return_number}</strong></td></tr>
+            <tr><td>Original Order:</td><td style="text-align: right;">${receipt.original_order_number}</td></tr>
+            <tr><td>Date:</td><td style="text-align: right;">${new Date(receipt.created_at).toLocaleString()}</td></tr>
+            <tr><td>Customer:</td><td style="text-align: right;">${receipt.customer_name || 'Walk-in'}</td></tr>
+            <tr><td>Type:</td><td style="text-align: right;"><strong>${type}</strong></td></tr>
+        </table>
+        
+        <div style="border-top: 1px dashed #666; border-bottom: 1px dashed #666; padding: 10px 0; margin: 10px 0;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                <span><strong>Reason:</strong></span>
+                <span>${receipt.return_reason}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                <span><strong>Refund Method:</strong></span>
+                <span>${receipt.refund_method.toUpperCase()}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                <span><strong>Status:</strong></span>
+                <span>${receipt.status.toUpperCase()}</span>
+            </div>
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px;">
+            <tr style="background: #f0f0f0; border-bottom: 1px solid #999;">
+                <td><strong>Description</strong></td>
+                <td style="text-align: right;"><strong>Amount</strong></td>
+            </tr>
+            <tr style="border-bottom: 1px dotted #999;">
+                <td>Original Order Amount</td>
+                <td style="text-align: right;">₹${parseFloat(receipt.order_total || 0).toFixed(2)}</td>
+            </tr>
+            ${receipt.return_type === 'exchange' ? 
+                `<tr style="border-bottom: 1px dotted #999;">
+                    <td>Replacement Product Cost</td>
+                    <td style="text-align: right;">₹${parseFloat(receipt.replacement_price || 0).toFixed(2)}</td>
+                </tr>` : ''}
+            <tr style="border-bottom: 2px solid #999; background: #f9f9f9;">
+                <td><strong>Refund Amount</strong></td>
+                <td style="text-align: right;"><strong>₹${parseFloat(receipt.refund_amount).toFixed(2)}</strong></td>
+            </tr>
+        </table>
+        
+        <div style="text-align: center; border-top: 1px dashed #666; padding-top: 10px; font-size: 11px;">
+            <p>${receipt.notes || 'Thank you for your business!'}</p>
+            <p>Processed by: ${receipt.cashier_name || 'Staff'}</p>
+            <p style="margin-top: 10px;">
+                <strong style="font-size: 12px;">${type} ID: ${receipt.return_number}</strong><br>
+                <small style="font-size: 9px;">Generated: ${new Date().toLocaleString()}</small>
+            </p>
+        </div>
+    `;
+    
+    document.getElementById('receiptContent').innerHTML = html;
+}
+
+function printReceipt() {
+    const printContent = document.getElementById('receiptContent').innerHTML;
+    const printWindow = window.open('', '', 'width=400,height=600');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Receipt</title>
+            <style>
+                body { font-family: 'Courier New', monospace; margin: 0; padding: 10px; font-size: 12px; }
+                @media print { body { margin: 0; padding: 0; } }
+            </style>
+        </head>
+        <body>
+            ${printContent}
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 250);
+}
+
+function downloadReceiptPDF() {
+    const type = document.getElementById('receiptTitle').textContent;
+    const content = document.getElementById('receiptContent').innerText;
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${type.replace(' ', '_')}_${new Date().toISOString().split('T')[0]}.txt`;
     link.click();
     URL.revokeObjectURL(url);
 }

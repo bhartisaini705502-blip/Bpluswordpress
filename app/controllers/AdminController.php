@@ -643,18 +643,21 @@ class AdminController extends BaseController {
             $stmt = $db->query("
                 INSERT INTO pos_returns (
                     order_id, return_type, return_reason, refund_amount, 
-                    refund_method, return_number, status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, 'pending', NOW())
+                    refund_method, return_number, status, created_at, user_id
+                ) VALUES (?, ?, ?, ?, ?, ?, 'completed', NOW(), ?)
             ", [
                 $data['order_id'],
                 $data['return_type'],
                 $data['return_reason'],
                 $data['refund_amount'],
                 $data['refund_method'],
-                $returnNumber
+                $returnNumber,
+                Session::get('user_id')
             ]);
             
-            $this->json(['success' => true, 'message' => 'Return processed successfully', 'return_number' => $returnNumber]);
+            $returnId = $db->lastInsertId();
+            
+            $this->json(['success' => true, 'message' => 'Return processed successfully', 'return_number' => $returnNumber, 'return_id' => $returnId]);
         } catch (Exception $e) {
             $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
         }
@@ -734,6 +737,54 @@ class AdminController extends BaseController {
             $db = Database::getInstance();
             $db->query("UPDATE pos_returns SET status = 'completed' WHERE id = ?", [$returnId]);
             $this->json(['success' => true, 'message' => 'Refund processed']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
+     * Get Return Receipt for Display/Print
+     */
+    public function getReturnReceipt() {
+        $this->requireAuth();
+        
+        $returnId = (int) getQuery('id', 0);
+        if (!$returnId) {
+            $this->json(['success' => false, 'message' => 'Return ID required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $prefix = $db->getPrefix();
+            
+            $stmt = $db->query("
+                SELECT r.*, o.order_number as original_order_number, o.total as order_total,
+                       c.display_name as customer_name, u.display_name as cashier_name
+                FROM pos_returns r
+                LEFT JOIN pos_orders o ON r.order_id = o.id
+                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
+                LEFT JOIN {$prefix}users u ON r.user_id = u.ID
+                WHERE r.id = ?
+            ", [$returnId]);
+            $return = $stmt->fetch();
+            
+            if (!$return) {
+                $this->json(['success' => false, 'message' => 'Return not found'], 404);
+            }
+            
+            // Get store settings
+            $stmt = $db->query("
+                SELECT setting_key, setting_value FROM pos_settings 
+                WHERE setting_key IN ('store_name', 'store_address', 'store_phone', 'store_email')
+            ");
+            $settings = [];
+            foreach ($stmt->fetchAll() as $row) {
+                $settings[$row['setting_key']] = $row['setting_value'];
+            }
+            
+            $return = array_merge($return, $settings);
+            
+            $this->json(['success' => true, 'receipt' => $return]);
         } catch (Exception $e) {
             $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
         }

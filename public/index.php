@@ -118,6 +118,7 @@ $router->post('/admin/approve-return', 'AdminController@approveReturn');
 $router->post('/admin/reject-return', 'AdminController@rejectReturn');
 $router->post('/admin/process-refund', 'AdminController@processRefund');
 $router->get('/admin/get-return-details', 'AdminController@getReturnDetails');
+$router->get('/admin/get-return-receipt', 'AdminController@getReturnReceipt');
 $router->get('/admin/reports', 'AdminController@reports');
 $router->get('/admin/products', 'AdminController@products');
 $router->get('/admin/customers', 'AdminController@customers');
