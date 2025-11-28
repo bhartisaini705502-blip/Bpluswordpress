@@ -377,7 +377,6 @@ class APIController extends BaseController {
                     o.discount_amount,
                     o.total,
                     o.payment_method,
-                    o.status,
                     o.created_at,
                     c.display_name as customer_name,
                     u.display_name as cashier_name
