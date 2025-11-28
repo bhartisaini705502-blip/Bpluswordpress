@@ -440,10 +440,12 @@
     </div>
 </div>
 
+</div>
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-<script>
+<script type="text/javascript">
 let currentOrderId = null;
 let allOrders = <?php echo json_encode($orders ?? []); ?>;
 
@@ -760,4 +762,5 @@ function exportOrders() {
 }
 </script>
 
-<?php include __DIR__ . '/_footer.php'; ?>
+<?php include __DIR__ . '/_footer.php';
+
