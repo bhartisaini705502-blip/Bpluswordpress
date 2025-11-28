@@ -1568,6 +1568,77 @@
             });
         }
 
+        // Load customer store credit
+        function loadCustomerStoreCredit(customerId) {
+            if (!customerId) return;
+            
+            $.ajax({
+                url: `/api/customer/${customerId}/store-credit`,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        customerStoreCredit = response.total_balance || 0;
+                        $('#availableCredit').text(customerStoreCredit.toFixed(2));
+                        
+                        if (customerStoreCredit > 0) {
+                            $('#storeCreditDisplay').slideDown();
+                        } else {
+                            $('#storeCreditDisplay').slideUp();
+                        }
+                    }
+                },
+                error: function() {
+                    customerStoreCredit = 0;
+                    $('#storeCreditDisplay').slideUp();
+                }
+            });
+        }
+
+        // Update payment display for store credit
+        function updatePaymentDisplay() {
+            const method = $('#paymentMethod').val();
+            if (method === 'store_credit') {
+                if (customerStoreCredit <= 0) {
+                    alert('This customer has no store credit available!');
+                    $('#paymentMethod').val('cash').trigger('change');
+                    return;
+                }
+                $('#storeCreditPaymentBox').slideDown();
+                $('#creditAvailable').text(customerStoreCredit.toFixed(2));
+            } else {
+                $('#storeCreditPaymentBox').slideUp();
+            }
+        }
+
+        // Toggle store credit application
+        function toggleStoreCreditApplication() {
+            if (!selectedCustomer) {
+                alert('Please select a customer first!');
+                return;
+            }
+            
+            storeCreditApplied = !storeCreditApplied;
+            const total = getCartTotal();
+            const creditToUse = Math.min(customerStoreCredit, total);
+            
+            if (storeCreditApplied) {
+                $('#creditToUse').text(creditToUse.toFixed(2));
+                $('#storeCreditPaymentBox').find('.btn-link').text('Remove');
+                alert('Store credit will be applied to this order: ₹' + creditToUse.toFixed(2));
+            } else {
+                $('#creditToUse').text('0.00');
+                $('#storeCreditPaymentBox').find('.btn-link').text('Apply');
+                alert('Store credit will NOT be applied to this order');
+            }
+            updateTotals();
+        }
+
+        // Get current cart total
+        function getCartTotal() {
+            const totalText = $('#cartTotal').text().replace('₹', '').trim();
+            return parseFloat(totalText) || 0;
+        }
+
         // Apply coupon code
         function applyCoupon() {
             const code = $('#couponCode').val().trim().toUpperCase();
