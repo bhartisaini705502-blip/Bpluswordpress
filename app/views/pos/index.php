@@ -1384,12 +1384,32 @@
         // Calculate tax for a product (Tax-Inclusive - extract GST from MRP)
         function calculateProductTax(item) {
             if (item.tax_status !== 'taxable') return 0;
-            const taxRate = TAX_RATES[item.tax_class] || TAX_RATES['standard'];
+            // Use tax_rate from item if available (from API), otherwise fallback to TAX_RATES
+            const taxRate = item.tax_rate !== undefined ? item.tax_rate : (TAX_RATES[item.tax_class] || TAX_RATES['standard']);
             // MRP already includes tax, so we extract it using reverse calculation
             const priceInclTax = item.price - (item.item_discount || 0);
             const basePrice = priceInclTax / (1 + taxRate);
             const taxAmount = priceInclTax - basePrice;
             return taxAmount;
+        }
+        
+        // Fetch applicable tax rate from server for a product
+        function fetchProductTaxRate(productId, callback) {
+            $.ajax({
+                url: `/api/product-tax-rate/${productId}`,
+                type: 'GET',
+                dataType: 'json',
+                success: function(response) {
+                    if (response.success) {
+                        callback(response.tax_rate);
+                    } else {
+                        callback(null);
+                    }
+                },
+                error: function() {
+                    callback(null);
+                }
+            });
         }
 
         // Initialize POS

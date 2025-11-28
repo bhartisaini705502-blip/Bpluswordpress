@@ -1483,4 +1483,83 @@ class APIController extends BaseController {
             $this->json(['success' => false, 'message' => 'Error redeeming points'], 500);
         }
     }
+    
+    /**
+     * Get applicable tax rate for a product (based on custom tax rules)
+     */
+    public function getProductTaxRate($productId) {
+        $this->requireAuth();
+        
+        $productId = (int) $productId;
+        $db = Database::getInstance();
+        $prefix = $db->getPrefix();
+        
+        try {
+            // Get product details
+            $stmt = $db->query("
+                SELECT p.ID, pm1.meta_value as price, pm2.meta_value as tax_class, pm3.meta_value as tax_status
+                FROM {$prefix}posts p
+                LEFT JOIN {$prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_price'
+                LEFT JOIN {$prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_tax_class'
+                LEFT JOIN {$prefix}postmeta pm3 ON p.ID = pm3.post_id AND pm3.meta_key = '_tax_status'
+                WHERE p.ID = ? AND p.post_type = 'product'
+                LIMIT 1
+            ", [$productId]);
+            
+            $product = $stmt->fetch();
+            if (!$product) {
+                $this->json(['success' => false, 'message' => 'Product not found'], 404);
+                return;
+            }
+            
+            // Get custom tax system status
+            $stmt = $db->query("
+                SELECT setting_value FROM pos_settings
+                WHERE setting_key = 'custom_tax_enabled'
+            ");
+            $setting = $stmt->fetch();
+            $customTaxEnabled = ($setting && ($setting['setting_value'] === 'true' || $setting['setting_value'] === '1'));
+            
+            $taxRate = 0.18; // Default 18%
+            
+            if ($customTaxEnabled) {
+                // Get product categories
+                $stmt = $db->query("
+                    SELECT tt.term_id
+                    FROM {$prefix}term_relationships tr
+                    INNER JOIN {$prefix}term_taxonomy tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
+                    WHERE tr.object_id = ? AND tt.taxonomy = 'product_cat'
+                ", [$productId]);
+                $productCategories = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+                $productCategories = array_map('intval', $productCategories);
+                
+                if (!empty($productCategories)) {
+                    // Get matching tax rule
+                    $placeholders = implode(',', array_fill(0, count($productCategories), '?'));
+                    $stmt = $db->query("
+                        SELECT tax_rate FROM pos_custom_tax_rules
+                        WHERE is_active = true AND rule_type = 'category' AND category_id IN ({$placeholders})
+                        ORDER BY priority DESC, id DESC
+                        LIMIT 1
+                    ", $productCategories);
+                    
+                    $rule = $stmt->fetch();
+                    if ($rule) {
+                        $taxRate = floatval($rule['tax_rate']) / 100;
+                    }
+                }
+            }
+            
+            $this->json([
+                'success' => true,
+                'product_id' => $productId,
+                'tax_rate' => $taxRate,
+                'tax_percent' => $taxRate * 100
+            ]);
+            
+        } catch (Exception $e) {
+            error_log("Error getting product tax rate: " . $e->getMessage());
+            $this->json(['success' => false, 'message' => 'Error getting tax rate'], 500);
+        }
+    }
 }
