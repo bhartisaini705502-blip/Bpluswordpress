@@ -654,100 +654,105 @@ function generateReceipt(data) {
     items.forEach(item => {
         itemsHtml += `
             <tr>
-                <td>${item.product_name || 'Product'}</td>
+                <td>${(item.product_name || 'Product').replace(/"/g, '&quot;')}</td>
                 <td style="text-align: center;">${item.quantity}</td>
                 <td style="text-align: right;">₹${(item.quantity * item.price).toFixed(2)}</td>
             </tr>
         `;
     });
 
-    const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <title>Receipt #${order.order_number}</title>
-            <style>
-                body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #fff; }
-                .receipt { max-width: 500px; margin: 0 auto; }
-                .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-                .header h2 { margin: 0; font-size: 18px; }
-                .header p { margin: 5px 0; font-size: 12px; color: #666; }
-                .info { margin-bottom: 12px; font-size: 13px; }
-                .info-row { display: flex; justify-content: space-between; }
-                .items { margin: 15px 0; }
-                .items-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
-                .items-table tr { border-bottom: 1px solid #eee; }
-                .items-table th { background: #f0f0f0; padding: 8px; font-weight: bold; font-size: 12px; text-align: left; }
-                .items-table td { padding: 8px; font-size: 12px; }
-                .total { margin-top: 15px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 10px 0; }
-                .total-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; }
-                .total-amount { font-weight: bold; font-size: 16px; }
-                .footer { text-align: center; margin-top: 15px; font-size: 11px; color: #666; }
-                @media print { body { margin: 0; padding: 0; } }
-            </style>
-        </head>
-        <body>
-            <div class="receipt">
-                <div class="header">
-                    <h2>B-Plus POS</h2>
-                    <p>Order Receipt</p>
-                </div>
-                <div class="info">
-                    <div class="info-row"><span>Order #:</span> <strong>${order.order_number}</strong></div>
-                    <div class="info-row"><span>Date:</span> <strong>${new Date(order.created_at).toLocaleString()}</strong></div>
-                    <div class="info-row"><span>Customer:</span> <strong>${order.customer_name || 'Walk-in'}</strong></div>
-                    <div class="info-row"><span>Cashier:</span> <strong>${order.cashier_name || 'N/A'}</strong></div>
-                </div>
-                <div class="items">
-                    <strong style="font-size: 13px;">Items:</strong>
-                    <table class="items-table">
-                        <thead>
-                            <tr>
-                                <th>Product</th>
-                                <th style="text-align: center;">Qty</th>
-                                <th style="text-align: right;">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${itemsHtml}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="total">
-                    <div class="total-row">
-                        <span>Subtotal:</span>
-                        <span>₹${parseFloat(order.subtotal).toFixed(2)}</span>
-                    </div>
-                    <div class="total-row">
-                        <span>Discount:</span>
-                        <span>-₹${parseFloat(order.discount_amount).toFixed(2)}</span>
-                    </div>
-                    <div class="total-row">
-                        <span>Tax:</span>
-                        <span>₹${parseFloat(order.tax_amount).toFixed(2)}</span>
-                    </div>
-                    <div class="total-row total-amount" style="border-top: 1px solid #000; margin-top: 5px; padding-top: 5px;">
-                        <span>Total:</span>
-                        <span>₹${parseFloat(order.total).toFixed(2)}</span>
-                    </div>
-                </div>
-                <div class="footer">
-                    <p><strong>Payment Method:</strong> ${order.payment_method || 'N/A'}</p>
-                    <p>Thank you for your purchase!</p>
-                    <p>Printed on ${new Date().toLocaleString()}</p>
-                </div>
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Receipt #${order.order_number}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #fff; }
+        .receipt { max-width: 500px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+        .header h2 { margin: 0; font-size: 18px; }
+        .header p { margin: 5px 0; font-size: 12px; color: #666; }
+        .info { margin-bottom: 12px; font-size: 13px; }
+        .info-row { display: flex; justify-content: space-between; }
+        .items { margin: 15px 0; }
+        .items-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .items-table tr { border-bottom: 1px solid #eee; }
+        .items-table th { background: #f0f0f0; padding: 8px; font-weight: bold; font-size: 12px; text-align: left; }
+        .items-table td { padding: 8px; font-size: 12px; }
+        .total { margin-top: 15px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 10px 0; }
+        .total-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; }
+        .total-amount { font-weight: bold; font-size: 16px; }
+        .footer { text-align: center; margin-top: 15px; font-size: 11px; color: #666; }
+        @media print { body { margin: 0; padding: 0; } }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        <div class="header">
+            <h2>B-Plus POS</h2>
+            <p>Order Receipt</p>
+        </div>
+        <div class="info">
+            <div class="info-row"><span>Order #:</span> <strong>${order.order_number}</strong></div>
+            <div class="info-row"><span>Date:</span> <strong>${new Date(order.created_at).toLocaleString()}</strong></div>
+            <div class="info-row"><span>Customer:</span> <strong>${(order.customer_name || 'Walk-in').replace(/"/g, '&quot;')}</strong></div>
+            <div class="info-row"><span>Cashier:</span> <strong>${(order.cashier_name || 'N/A').replace(/"/g, '&quot;')}</strong></div>
+        </div>
+        <div class="items">
+            <strong style="font-size: 13px;">Items:</strong>
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th style="text-align: center;">Qty</th>
+                        <th style="text-align: right;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${itemsHtml}
+                </tbody>
+            </table>
+        </div>
+        <div class="total">
+            <div class="total-row">
+                <span>Subtotal:</span>
+                <span>₹${parseFloat(order.subtotal).toFixed(2)}</span>
             </div>
-            <script>
-                window.print();
-            </script>
-        </body>
-        </html>
-    `;
+            <div class="total-row">
+                <span>Discount:</span>
+                <span>-₹${parseFloat(order.discount_amount).toFixed(2)}</span>
+            </div>
+            <div class="total-row">
+                <span>Tax:</span>
+                <span>₹${parseFloat(order.tax_amount).toFixed(2)}</span>
+            </div>
+            <div class="total-row total-amount" style="border-top: 1px solid #000; margin-top: 5px; padding-top: 5px;">
+                <span>Total:</span>
+                <span>₹${parseFloat(order.total).toFixed(2)}</span>
+            </div>
+        </div>
+        <div class="footer">
+            <p><strong>Payment Method:</strong> ${(order.payment_method || 'N/A').replace(/"/g, '&quot;')}</p>
+            <p>Thank you for your purchase!</p>
+            <p>Printed on ${new Date().toLocaleString()}</p>
+        </div>
+    </div>
+    <script>window.print();</script>
+</body>
+</html>`;
 
-    const win = window.open('', '', 'width=800,height=600');
-    win.document.write(html);
-    win.document.close();
+    try {
+        const win = window.open('', 'receipt_' + order.id, 'width=900,height=700,toolbar=no,location=no,menubar=no');
+        if (win) {
+            win.document.write(html);
+            win.document.close();
+            setTimeout(() => win.focus(), 100);
+        } else {
+            alert('Print window blocked. Please enable popups in your browser.');
+        }
+    } catch (e) {
+        alert('Error opening print window: ' + e.message);
+    }
 }
 
 function exportOrders() {
@@ -756,20 +761,44 @@ function exportOrders() {
         return;
     }
 
-    let csv = 'Order ID,Customer,Cashier,Amount,Payment,Status,Date\n';
-    
-    allOrders.forEach(order => {
-        const date = new Date(order.created_at).toLocaleDateString();
-        csv += `${order.order_number},"${order.customer_name || 'Walk-in'}","${order.cashier_name || 'N/A'}",${order.total},"${order.payment_method || 'N/A'}","${order.order_status}","${date}"\n`;
-    });
+    try {
+        let csv = 'Order ID,Customer,Cashier,Amount,Payment,Status,Date\n';
+        
+        allOrders.forEach(order => {
+            const date = new Date(order.created_at).toLocaleDateString();
+            const escapeCsv = (str) => {
+                str = (str || '').toString();
+                return '"' + str.replace(/"/g, '""') + '"';
+            };
+            
+            csv += [
+                order.order_number,
+                escapeCsv(order.customer_name || 'Walk-in'),
+                escapeCsv(order.cashier_name || 'N/A'),
+                parseFloat(order.total || 0).toFixed(2),
+                escapeCsv(order.payment_method || 'N/A'),
+                escapeCsv(order.order_status || 'pending'),
+                date
+            ].join(',') + '\n';
+        });
 
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `orders_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        
+        link.setAttribute('href', url);
+        link.setAttribute('download', `orders_export_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        URL.revokeObjectURL(url);
+        alert('✅ Orders exported successfully!');
+    } catch (e) {
+        alert('Error exporting orders: ' + e.message);
+    }
 }
 </script>
 
