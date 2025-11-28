@@ -79,7 +79,46 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 - Consumer Key
 - Consumer Secret
 
+## Deployment Options
+
+### 1. **LOCALHOST Development**
+- PHP Built-in Server: `php -S localhost:8000 -t public`
+- XAMPP: Place in `htdocs/`, start Apache & MySQL
+- Requirements: PHP 7.4+, MySQL 5.7+
+- **See DEPLOYMENT_GUIDE.md for detailed setup**
+
+### 2. **HOSTINGER Production**
+- FTP upload via FileZilla or File Manager
+- Create database in Hostinger control panel
+- Configure `config/config.php` with credentials
+- Enable SSL/HTTPS automatically
+- **See DEPLOYMENT_GUIDE.md for step-by-step**
+
+### 3. **REPLIT Publishing** (Coming Soon)
+- One-click deployment to production
+- Automatic HTTPS with custom domain
+- Replit handles infrastructure & scaling
+
+---
+
 ## Recent Changes
+
+### November 28, 2025: **Return Details Fixed + Deployment Guide Added** ✅
+
+**Return/Exchange Details Now Working:**
+- Fixed SQL queries in getReturnReceipt() and getReturnDetails()
+- Removed non-existent user_id column references
+- View Details and View Receipt buttons now work properly
+- Return status, reason, amount, and method display correctly
+
+**Store Credits Status:**
+- ✅ Backend API endpoints working (`/api/customer/{id}/store-credit`)
+- ✅ Refund processing creates store credit automatically
+- ⏳ POS detection needs event handler connection
+- ⏳ Admin report template ready (needs controller/route)
+- 📚 Full deployment guide created (localhost + Hostinger)
+
+---
 
 ### November 28, 2025: **Tax Calculation Fixed - Custom Rules 100% Working** ✅
 
