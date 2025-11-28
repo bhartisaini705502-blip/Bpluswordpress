@@ -398,16 +398,34 @@ class APIController extends BaseController {
                             id,
                             order_id,
                             product_id,
-                            product_name,
                             quantity,
                             price,
-                            total
+                            tax
                         FROM pos_order_items
                         WHERE order_id = ?
                         ORDER BY id ASC
                     ", [$order['id']]);
                     
-                    $order['line_items'] = $itemStmt->fetchAll();
+                    $items = $itemStmt->fetchAll();
+                    
+                    // Fetch product names for display
+                    foreach ($items as &$item) {
+                        try {
+                            $prodStmt = $db->query("
+                                SELECT post_title as product_name 
+                                FROM {$prefix}posts 
+                                WHERE ID = ? AND post_type = 'product'
+                                LIMIT 1
+                            ", [(int)$item['product_id']]);
+                            
+                            $prod = $prodStmt->fetch();
+                            $item['product_name'] = $prod ? $prod['product_name'] : 'Product #' . $item['product_id'];
+                        } catch (Exception $e) {
+                            $item['product_name'] = 'Product #' . $item['product_id'];
+                        }
+                    }
+                    
+                    $order['line_items'] = $items;
                 }
                 
                 $this->json(['success' => true, 'orders' => $orders]);
