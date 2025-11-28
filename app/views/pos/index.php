@@ -2051,9 +2051,29 @@
                 
                 const cartItem = $(`
                     <div class="cart-item-enhanced">
-                        <div class="cart-item-header">
-                            <div class="cart-item-name">${escapeHtml(item.name)}</div>
-                            <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${id})"></i>
+                        <!-- Header with Product Name, Quantity Controls, and Discount -->
+                        <div class="cart-item-header" style="display: flex; align-items: center; gap: 8px; justify-content: space-between; margin-bottom: 6px;">
+                            <div class="cart-item-name" style="flex: 1;">${escapeHtml(item.name)}</div>
+                            
+                            <!-- Quantity Controls (Compact, Right side) -->
+                            <div class="quantity-controls" style="display: flex; align-items: center; gap: 4px; background: white; padding: 3px; border-radius: 4px; border: 1px solid #e1e8ed;">
+                                <button class="qty-btn" onclick="decreaseQuantity(${id})" style="width: 22px; height: 22px; padding: 0; font-size: 12px;">−</button>
+                                <input type="number" class="qty-input" value="${item.quantity}" readonly style="width: 28px; height: 22px; padding: 2px; text-align: center; border: none; font-size: 11px; font-weight: 600;">
+                                <button class="qty-btn" onclick="increaseQuantity(${id})" style="width: 22px; height: 22px; padding: 0; font-size: 12px;">+</button>
+                            </div>
+                            
+                            <!-- Extra Discount Input (Right of Quantity) -->
+                            <input type="number" 
+                                   class="item-discount-input" 
+                                   value="${itemDiscount}" 
+                                   min="0" 
+                                   max="${salePrice}"
+                                   onchange="updateItemDiscount(${id}, this.value)"
+                                   placeholder="Disc"
+                                   style="width: 50px; height: 28px; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 10px; text-align: center;">
+                            
+                            <!-- Remove Button -->
+                            <i class="fas fa-times cart-item-remove" onclick="removeFromCart(${id})" style="cursor: pointer; color: #e74c3c; font-size: 14px;"></i>
                         </div>
                         
                         <!-- Single Row Pricing: MRP, Discount, Tax, Sale Price, Total -->
@@ -2077,29 +2097,6 @@
                             <div class="pricing-cell total">
                                 <span class="pricing-label">Total</span>
                                 <span class="pricing-value">₹${formatPrice(itemTotal)}</span>
-                            </div>
-                        </div>
-                        
-                        <!-- Compact Controls: Quantity and Extra Discount -->
-                        <div class="cart-item-controls">
-                            <div class="quantity-section">
-                                <label>Qty</label>
-                                <div class="quantity-controls">
-                                    <button class="qty-btn" onclick="decreaseQuantity(${id})">−</button>
-                                    <input type="number" class="qty-input" value="${item.quantity}" readonly>
-                                    <button class="qty-btn" onclick="increaseQuantity(${id})">+</button>
-                                </div>
-                            </div>
-                            <div class="discount-section-item" style="flex: 1;">
-                                <label>Extra Disc (₹)</label>
-                                <input type="number" 
-                                       class="item-discount-input" 
-                                       value="${itemDiscount}" 
-                                       min="0" 
-                                       max="${salePrice}"
-                                       onchange="updateItemDiscount(${id}, this.value)"
-                                       placeholder="0"
-                                       style="width: 100%; padding: 4px; border: 1.5px solid #e1e8ed; border-radius: 4px; font-size: 11px;">
                             </div>
                         </div>
                     </div>
