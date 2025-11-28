@@ -67,12 +67,17 @@ $router->get('/dashboard/reports', 'DashboardController@reports');
 
 // API routes (for AJAX)
 $router->get('/api/products', 'APIController@products');
+$router->get('/api/customers/stats', 'APIController@customerStats');
 $router->get('/api/customers/search', 'APIController@customerSearch');
 $router->get('/api/customers', 'APIController@customers');
-$router->get('/api/customers/stats', 'APIController@customerStats');
+$router->post('/api/customers', 'APIController@createCustomer');
 $router->post('/api/customers/create', 'APIController@createCustomer');
+$router->get('/api/customers/{customerId}', 'APIController@getCustomer');
+$router->get('/api/customer/{customerId}', 'APIController@getCustomer');
 $router->put('/api/customers/{customerId}', 'APIController@updateCustomer');
+$router->put('/api/customer/{customerId}', 'APIController@updateCustomer');
 $router->delete('/api/customers/{customerId}', 'APIController@deleteCustomer');
+$router->delete('/api/customer/{customerId}', 'APIController@deleteCustomer');
 $router->get('/api/customers/{customerId}/points', 'APIController@getCustomerPoints');
 $router->post('/api/coupons/validate', 'APIController@validateCoupon');
 $router->post('/api/points/redeem', 'APIController@redeemPoints');
