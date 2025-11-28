@@ -1,45 +1,27 @@
 <?php include __DIR__ . '/_header.php'; ?>
 
 <style>
-    html, body {
+    .orders-container {
         width: 100%;
-        height: auto;
-        margin: 0;
-        padding: 0;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 30px;
         background: #f5f7fa;
     }
-    
-    .page-wrapper {
-        width: 100%;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        min-height: 100vh;
-    }
 
-    .page-header {
-        background: white;
-        padding: 25px 30px;
-        border-bottom: 1px solid #e0e0e0;
+    .page-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 30px;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin: 0;
-        width: 100%;
-        box-sizing: border-box;
     }
 
-    .page-header h1 {
-        font-size: 28px;
-        color: #2c3e50;
-        margin: 0;
-        font-weight: 700;
-    }
-
-    .page-header-right {
+    .action-buttons {
         display: flex;
-        gap: 12px;
+        gap: 10px;
     }
 
     .btn {
@@ -49,10 +31,10 @@
         cursor: pointer;
         font-weight: 600;
         font-size: 14px;
-        transition: all 0.3s ease;
         display: inline-flex;
         align-items: center;
         gap: 8px;
+        transition: all 0.3s;
     }
 
     .btn-primary {
@@ -75,17 +57,9 @@
         background: #e8e8e8;
     }
 
-    .page-content {
-        padding: 30px;
-        width: 100%;
-        box-sizing: border-box;
-        margin: 0;
-        flex: 1;
-    }
-
-    .stats-row {
+    .stats-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
         gap: 20px;
         margin-bottom: 30px;
     }
@@ -94,7 +68,7 @@
         background: white;
         padding: 20px;
         border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         border-left: 4px solid #667eea;
     }
 
@@ -102,7 +76,6 @@
         font-size: 12px;
         color: #7f8c8d;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
         margin-bottom: 8px;
     }
 
@@ -112,54 +85,41 @@
         color: #667eea;
     }
 
-    .orders-card {
+    .orders-table-card {
         background: white;
         border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         overflow: hidden;
-        width: 100%;
-        box-sizing: border-box;
     }
 
-    .table-responsive {
+    .table-wrapper {
         overflow-x: auto;
-        width: 100%;
     }
 
-    .orders-table {
+    table {
         width: 100%;
         border-collapse: collapse;
-        margin: 0;
     }
 
-    .orders-table thead {
+    th {
         background: #f8f9fa;
-        border-bottom: 2px solid #e0e0e0;
-    }
-
-    .orders-table th {
-        padding: 16px 20px;
+        padding: 16px;
         text-align: left;
         font-weight: 700;
         font-size: 12px;
         color: #2c3e50;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        border-bottom: 2px solid #e0e0e0;
     }
 
-    .orders-table tbody tr {
-        border-bottom: 1px solid #f0f0f0;
-        transition: background 0.2s;
-    }
-
-    .orders-table tbody tr:hover {
-        background: #f8f9fa;
-    }
-
-    .orders-table td {
-        padding: 16px 20px;
+    td {
+        padding: 16px;
         color: #2c3e50;
-        font-size: 14px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    tr:hover {
+        background: #f8f9fa;
     }
 
     .order-id {
@@ -191,45 +151,35 @@
         color: #0c5460;
     }
 
-    .badge-cancelled {
-        background: #f8d7da;
-        color: #721c24;
-    }
-
-    .action-buttons {
-        display: flex;
-        gap: 8px;
-    }
-
-    .btn-icon {
+    .btn-action {
         width: 36px;
         height: 36px;
         border: none;
         border-radius: 6px;
         cursor: pointer;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
         font-size: 16px;
         transition: all 0.2s;
     }
 
-    .btn-icon-view {
+    .btn-view {
         background: #e3f2fd;
         color: #1976d2;
     }
 
-    .btn-icon-view:hover {
+    .btn-view:hover {
         background: #1976d2;
         color: white;
     }
 
-    .btn-icon-print {
+    .btn-print {
         background: #f3e5f5;
         color: #7b1fa2;
     }
 
-    .btn-icon-print:hover {
+    .btn-print:hover {
         background: #7b1fa2;
         color: white;
     }
@@ -244,7 +194,6 @@
         font-size: 64px;
         color: #ddd;
         margin-bottom: 15px;
-        display: block;
     }
 
     .modal-header {
@@ -258,21 +207,11 @@
         filter: brightness(0) invert(1);
     }
 
-    .modal-body {
-        padding: 25px;
-    }
-
-    .detail-section {
-        background: #f8f9fa;
-        padding: 16px;
-        border-radius: 6px;
-        margin-bottom: 16px;
-    }
-
     .detail-row {
         display: flex;
         justify-content: space-between;
-        padding: 8px 0;
+        padding: 12px 0;
+        border-bottom: 1px solid #f0f0f0;
     }
 
     .detail-label {
@@ -283,138 +222,94 @@
     .detail-value {
         color: #555;
     }
-
-    .items-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin: 16px 0;
-    }
-
-    .items-table thead {
-        background: #f0f0f0;
-    }
-
-    .items-table th,
-    .items-table td {
-        padding: 12px;
-        text-align: left;
-        border-bottom: 1px solid #e0e0e0;
-    }
-
-    .items-table th {
-        font-weight: 700;
-        font-size: 12px;
-        color: #2c3e50;
-    }
-
-    .summary-box {
-        background: #f8f9fa;
-        padding: 16px;
-        border-radius: 6px;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 12px;
-    }
-
-    .summary-item {
-        display: flex;
-        justify-content: space-between;
-        padding: 8px 0;
-    }
 </style>
 
-<div class="page-wrapper">
-    <!-- Header -->
-    <div class="page-header">
-        <h1><i class="fas fa-receipt" style="margin-right: 12px;"></i>Order Management</h1>
-        <div class="page-header-right">
+<div class="orders-container">
+    <div class="page-title">
+        <div><i class="fas fa-receipt" style="margin-right: 12px;"></i>Order Management</div>
+        <div class="action-buttons">
             <button class="btn btn-secondary" onclick="location.reload()">
                 <i class="fas fa-redo"></i> Refresh
             </button>
-            <button class="btn btn-primary" onclick="exportOrders()">
+            <button class="btn btn-primary" onclick="exportToCSV()">
                 <i class="fas fa-download"></i> Export
             </button>
         </div>
     </div>
 
-    <!-- Main Content -->
-    <div class="page-content">
-        <!-- Statistics -->
-        <div class="stats-row">
-            <div class="stat-card">
-                <div class="stat-label">Total Orders</div>
-                <div class="stat-value" id="statTotalOrders"><?php echo count($orders ?? []); ?></div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Today's Orders</div>
-                <div class="stat-value" id="statTodayOrders">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Total Revenue</div>
-                <div class="stat-value" id="statRevenue">₹0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">Completed</div>
-                <div class="stat-value" id="statCompleted">0</div>
-            </div>
+    <!-- Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-value"><?php echo count($orders ?? []); ?></div>
         </div>
+        <div class="stat-card">
+            <div class="stat-label">Today's Orders</div>
+            <div class="stat-value" id="todayCount">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-value" id="totalRevenue">₹0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="completedCount">0</div>
+        </div>
+    </div>
 
-        <!-- Orders Table -->
-        <div class="orders-card">
-            <div class="table-responsive">
-                <table class="orders-table">
-                    <thead>
+    <!-- Orders Table -->
+    <div class="orders-table-card">
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Cashier</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th style="text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!empty($orders)): ?>
+                        <?php foreach ($orders as $order): ?>
                         <tr>
-                            <th>Order ID</th>
-                            <th>Customer</th>
-                            <th>Cashier</th>
-                            <th>Amount</th>
-                            <th>Payment</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                            <th style="text-align: center;">Actions</th>
+                            <td><span class="order-id">#<?php echo htmlspecialchars($order['order_number'] ?? ''); ?></span></td>
+                            <td><?php echo htmlspecialchars($order['customer_name'] ?? 'Walk-in'); ?></td>
+                            <td><?php echo htmlspecialchars($order['cashier_name'] ?? 'N/A'); ?></td>
+                            <td><strong>₹<?php echo number_format($order['total'] ?? 0, 2); ?></strong></td>
+                            <td><?php echo htmlspecialchars($order['payment_method'] ?? 'N/A'); ?></td>
+                            <td>
+                                <?php 
+                                $status = $order['order_status'] ?? 'pending';
+                                $badgeClass = 'badge-' . $status;
+                                ?>
+                                <span class="badge <?php echo $badgeClass; ?>"><?php echo ucfirst($status); ?></span>
+                            </td>
+                            <td><?php echo date('M d, Y H:i', strtotime($order['created_at'] ?? 'now')); ?></td>
+                            <td style="text-align: center;">
+                                <button class="btn-action btn-view" onclick="viewOrderDetails(<?php echo htmlspecialchars(json_encode($order)); ?>)" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-action btn-print" onclick="printOrder(<?php echo htmlspecialchars(json_encode($order)); ?>)" title="Print">
+                                    <i class="fas fa-print"></i>
+                                </button>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody id="ordersTableBody">
-                        <?php if (!empty($orders)): ?>
-                            <?php foreach ($orders as $order): ?>
-                            <tr>
-                                <td><span class="order-id">#<?php echo htmlspecialchars($order['order_number'] ?? ''); ?></span></td>
-                                <td><?php echo htmlspecialchars($order['customer_name'] ?? 'Walk-in'); ?></td>
-                                <td><?php echo htmlspecialchars($order['cashier_name'] ?? 'N/A'); ?></td>
-                                <td><strong>₹<?php echo number_format($order['total'] ?? 0, 2); ?></strong></td>
-                                <td><?php echo htmlspecialchars($order['payment_method'] ?? 'N/A'); ?></td>
-                                <td>
-                                    <?php 
-                                    $status = $order['order_status'] ?? 'pending';
-                                    $statusClass = 'badge-' . $status;
-                                    ?>
-                                    <span class="badge <?php echo $statusClass; ?>"><?php echo ucfirst($status); ?></span>
-                                </td>
-                                <td><?php echo date('M d, Y H:i', strtotime($order['created_at'] ?? 'now')); ?></td>
-                                <td style="text-align: center;">
-                                    <div class="action-buttons">
-                                        <button class="btn-icon btn-icon-view" onclick="viewOrder(<?php echo $order['id']; ?>)" title="View Details">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button class="btn-icon btn-icon-print" onclick="printOrder(<?php echo $order['id']; ?>)" title="Print Receipt">
-                                            <i class="fas fa-print"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr>
-                                <td colspan="8" class="empty-state">
-                                    <i class="fas fa-inbox"></i>
-                                    <p>No orders found</p>
-                                </td>
-                            </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                <i class="fas fa-inbox"></i>
+                                <p>No orders found</p>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -424,15 +319,14 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Order Details #<span id="modalOrderNum"></span></h5>
+                <h5 class="modal-title">Order Details #<span id="orderNum"></span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body" id="modalBody">
-                <div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i></div>
+            <div class="modal-body" id="orderContent">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary" onclick="printCurrentOrder()">
+                <button type="button" class="btn btn-primary" onclick="printFromModal()">
                     <i class="fas fa-print"></i> Print
                 </button>
             </div>
@@ -440,27 +334,25 @@
     </div>
 </div>
 
-</div>
-
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-<script type="text/javascript">
-let currentOrderId = null;
+<script>
+let currentOrder = null;
 let allOrders = <?php echo json_encode($orders ?? []); ?>;
 
 $(document).ready(function() {
-    updateStatistics();
+    updateStats();
 });
 
-function updateStatistics() {
+function updateStats() {
     const today = new Date().toDateString();
     let todayCount = 0;
-    let totalRevenue = 0;
+    let totalRev = 0;
     let completedCount = 0;
 
     allOrders.forEach(order => {
-        totalRevenue += parseFloat(order.total || 0);
+        totalRev += parseFloat(order.total || 0);
         if (new Date(order.created_at).toDateString() === today) {
             todayCount++;
         }
@@ -469,324 +361,160 @@ function updateStatistics() {
         }
     });
 
-    $('#statTodayOrders').text(todayCount);
-    $('#statRevenue').text('₹' + totalRevenue.toFixed(2));
-    $('#statCompleted').text(completedCount);
+    $('#todayCount').text(todayCount);
+    $('#totalRevenue').text('₹' + totalRev.toFixed(2));
+    $('#completedCount').text(completedCount);
 }
 
-function viewOrder(orderId) {
-    currentOrderId = orderId;
+function viewOrderDetails(order) {
+    currentOrder = order;
+    $('#orderNum').text(order.order_number);
     
-    $.ajax({
-        url: '/api/order/' + orderId,
-        method: 'GET',
-        dataType: 'json',
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        },
-        success: function(response) {
-            console.log('Order response:', response);
-            if (response.success && response.data) {
-                displayOrderModal(response.data);
-                var modal = new bootstrap.Modal(document.getElementById('orderModal'));
-                modal.show();
-            } else {
-                console.error('Error in response:', response);
-                alert('Error loading order: ' + (response.message || 'Unknown error'));
-            }
-        },
-        error: function(xhr, status, error) {
-            console.error('AJAX Error:', status, error, xhr.responseText);
-            alert('Error loading order details. Status: ' + status);
-        }
-    });
-}
-
-function displayOrderModal(data) {
-    const order = data.order;
-    const items = data.items || [];
-
-    $('#modalOrderNum').text(order.order_number);
-
-    let itemsHtml = `
-        <table class="items-table">
-            <thead>
-                <tr>
-                    <th>Product</th>
-                    <th>Qty</th>
-                    <th>Price</th>
-                    <th>Total</th>
-                </tr>
-            </thead>
-            <tbody>
-    `;
-
-    items.forEach(item => {
-        const price = parseFloat(item.price) || 0;
-        const qty = parseFloat(item.quantity) || 0;
-        const itemTotal = price * qty;
-        itemsHtml += `
-            <tr>
-                <td>${(item.product_name || 'Product').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
-                <td>${qty}</td>
-                <td>₹${price.toFixed(2)}</td>
-                <td>₹${itemTotal.toFixed(2)}</td>
-            </tr>
-        `;
-    });
-
-    itemsHtml += `
-            </tbody>
-        </table>
-    `;
-
-    const subtotal = parseFloat(order.subtotal) || 0;
-    const discount = parseFloat(order.discount_amount) || 0;
-    const tax = parseFloat(order.tax_amount) || 0;
-    const total = parseFloat(order.total) || 0;
-
-    const html = `
-        <div class="detail-section">
+    let html = `
+        <div style="background: #f8f9fa; padding: 16px; border-radius: 6px; margin-bottom: 16px;">
             <div class="detail-row">
-                <span class="detail-label">Order Number:</span>
-                <span class="detail-value">#${order.order_number}</span>
+                <span class="detail-label">Order #:</span>
+                <span class="detail-value">${order.order_number}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Customer:</span>
-                <span class="detail-value">${(order.customer_name || 'Walk-in').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
+                <span class="detail-value">${order.customer_name || 'Walk-in'}</span>
+            </div>
+            <div class="detail-row">
+                <span class="detail-label">Cashier:</span>
+                <span class="detail-value">${order.cashier_name || 'N/A'}</span>
             </div>
             <div class="detail-row">
                 <span class="detail-label">Date:</span>
                 <span class="detail-value">${new Date(order.created_at).toLocaleString()}</span>
             </div>
             <div class="detail-row">
-                <span class="detail-label">Cashier:</span>
-                <span class="detail-value">${(order.cashier_name || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
+                <span class="detail-label">Payment:</span>
+                <span class="detail-value">${order.payment_method || 'N/A'}</span>
             </div>
-            <div class="detail-row">
-                <span class="detail-label">Payment Method:</span>
-                <span class="detail-value">${(order.payment_method || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
-            </div>
-            <div class="detail-row">
+            <div class="detail-row" style="border-bottom: none;">
                 <span class="detail-label">Status:</span>
-                <span class="detail-value"><span class="badge badge-${order.order_status || 'pending'}">${order.order_status || 'pending'}</span></span>
+                <span class="detail-value"><span class="badge badge-${order.order_status}">${order.order_status}</span></span>
             </div>
         </div>
 
-        <h6 style="margin: 20px 0 12px 0; font-weight: 700;">Items Ordered:</h6>
-        ${itemsHtml}
-
-        <div class="summary-box">
-            <div class="summary-item">
-                <span>Subtotal:</span>
-                <strong>₹${subtotal.toFixed(2)}</strong>
+        <h6 style="margin-bottom: 12px; font-weight: 700;">Summary:</h6>
+        <div style="background: #f8f9fa; padding: 16px; border-radius: 6px;">
+            <div class="detail-row">
+                <span class="detail-label">Subtotal:</span>
+                <span class="detail-value">₹${parseFloat(order.subtotal || 0).toFixed(2)}</span>
             </div>
-            <div class="summary-item">
-                <span>Discount:</span>
-                <strong style="color: #27ae60;">-₹${discount.toFixed(2)}</strong>
+            <div class="detail-row">
+                <span class="detail-label">Discount:</span>
+                <span class="detail-value" style="color: #27ae60;">-₹${parseFloat(order.discount_amount || 0).toFixed(2)}</span>
             </div>
-            <div class="summary-item">
-                <span>Tax:</span>
-                <strong>₹${tax.toFixed(2)}</strong>
+            <div class="detail-row">
+                <span class="detail-label">Tax:</span>
+                <span class="detail-value">₹${parseFloat(order.tax_amount || 0).toFixed(2)}</span>
             </div>
-            <div class="summary-item" style="border-top: 2px solid #ddd; padding-top: 8px; grid-column: 1 / -1;">
-                <span style="font-weight: 700; font-size: 16px;">Total:</span>
-                <strong style="font-size: 18px; color: #667eea;">₹${total.toFixed(2)}</strong>
+            <div class="detail-row" style="border-bottom: none; border-top: 2px solid #ddd; padding-top: 12px; margin-top: 12px;">
+                <span class="detail-label" style="font-size: 16px;">Total:</span>
+                <span class="detail-value" style="font-size: 16px; font-weight: 700; color: #667eea;">₹${parseFloat(order.total || 0).toFixed(2)}</span>
             </div>
         </div>
     `;
-
-    $('#modalBody').html(html);
+    
+    $('#orderContent').html(html);
+    new bootstrap.Modal(document.getElementById('orderModal')).show();
 }
 
-function printCurrentOrder() {
-    if (currentOrderId) {
-        printOrder(currentOrderId);
+function printFromModal() {
+    if (currentOrder) {
+        printOrder(currentOrder);
     }
 }
 
-function printOrder(orderId) {
-    $.ajax({
-        url: '/api/order/' + orderId,
-        method: 'GET',
-        dataType: 'json',
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        },
-        success: function(response) {
-            console.log('Print order response:', response);
-            if (response.success && response.data) {
-                generateReceipt(response.data);
-            } else {
-                console.error('Print error:', response);
-                alert('Error loading order for printing');
-            }
-        },
-        error: function(xhr, status, error) {
-            console.error('Print AJAX Error:', status, error, xhr.responseText);
-            alert('Error loading order for printing. Status: ' + status);
-        }
-    });
+function printOrder(order) {
+    const printWindow = window.open('', '', 'width=800,height=600');
+    const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Receipt #${order.order_number}</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #fff; }
+                .receipt { max-width: 500px; margin: 0 auto; }
+                .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+                .header h2 { margin: 0; font-size: 18px; }
+                .header p { margin: 5px 0; font-size: 12px; }
+                .info { margin-bottom: 15px; font-size: 12px; }
+                .info-row { display: flex; justify-content: space-between; padding: 4px 0; }
+                .total-section { margin-top: 15px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 10px 0; }
+                .total-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+                .total-amount { font-weight: bold; font-size: 16px; }
+                .footer { text-align: center; margin-top: 15px; font-size: 11px; }
+                @media print { body { margin: 0; padding: 0; } }
+            </style>
+        </head>
+        <body>
+            <div class="receipt">
+                <div class="header">
+                    <h2>B-Plus POS</h2>
+                    <p>Order Receipt</p>
+                </div>
+                <div class="info">
+                    <div class="info-row"><strong>Order #:</strong> ${order.order_number}</div>
+                    <div class="info-row"><strong>Date:</strong> ${new Date(order.created_at).toLocaleString()}</div>
+                    <div class="info-row"><strong>Customer:</strong> ${order.customer_name || 'Walk-in'}</div>
+                    <div class="info-row"><strong>Cashier:</strong> ${order.cashier_name || 'N/A'}</div>
+                    <div class="info-row"><strong>Payment:</strong> ${order.payment_method || 'N/A'}</div>
+                </div>
+                <div class="total-section">
+                    <div class="total-row">
+                        <span>Subtotal:</span>
+                        <span>₹${parseFloat(order.subtotal || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="total-row">
+                        <span>Discount:</span>
+                        <span>-₹${parseFloat(order.discount_amount || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="total-row">
+                        <span>Tax:</span>
+                        <span>₹${parseFloat(order.tax_amount || 0).toFixed(2)}</span>
+                    </div>
+                    <div class="total-row total-amount" style="border-top: 1px solid #000; margin-top: 5px; padding-top: 5px;">
+                        <span>Total:</span>
+                        <span>₹${parseFloat(order.total || 0).toFixed(2)}</span>
+                    </div>
+                </div>
+                <div class="footer">
+                    <p>Thank you for your purchase!</p>
+                    <p>Printed on ${new Date().toLocaleString()}</p>
+                </div>
+            </div>
+            <script>window.print();</script>
+        </body>
+        </html>
+    `;
+    printWindow.document.write(html);
+    printWindow.document.close();
 }
 
-function generateReceipt(data) {
-    const order = data.order;
-    const items = data.items || [];
-
-    let itemsHtml = '';
-    items.forEach(item => {
-        const price = parseFloat(item.price) || 0;
-        const qty = parseFloat(item.quantity) || 0;
-        const itemTotal = price * qty;
-        itemsHtml += `
-            <tr>
-                <td>${(item.product_name || 'Product').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>
-                <td style="text-align: center;">${qty}</td>
-                <td style="text-align: right;">₹${itemTotal.toFixed(2)}</td>
-            </tr>
-        `;
-    });
-
-    const html = `<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Receipt #${order.order_number}</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #fff; }
-        .receipt { max-width: 500px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-        .header h2 { margin: 0; font-size: 18px; }
-        .header p { margin: 5px 0; font-size: 12px; color: #666; }
-        .info { margin-bottom: 12px; font-size: 13px; }
-        .info-row { display: flex; justify-content: space-between; }
-        .items { margin: 15px 0; }
-        .items-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
-        .items-table tr { border-bottom: 1px solid #eee; }
-        .items-table th { background: #f0f0f0; padding: 8px; font-weight: bold; font-size: 12px; text-align: left; }
-        .items-table td { padding: 8px; font-size: 12px; }
-        .total { margin-top: 15px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 10px 0; }
-        .total-row { display: flex; justify-content: space-between; padding: 3px 0; font-size: 13px; }
-        .total-amount { font-weight: bold; font-size: 16px; }
-        .footer { text-align: center; margin-top: 15px; font-size: 11px; color: #666; }
-        @media print { body { margin: 0; padding: 0; } }
-    </style>
-</head>
-<body>
-    <div class="receipt">
-        <div class="header">
-            <h2>B-Plus POS</h2>
-            <p>Order Receipt</p>
-        </div>
-        <div class="info">
-            <div class="info-row"><span>Order #:</span> <strong>${order.order_number}</strong></div>
-            <div class="info-row"><span>Date:</span> <strong>${new Date(order.created_at).toLocaleString()}</strong></div>
-            <div class="info-row"><span>Customer:</span> <strong>${(order.customer_name || 'Walk-in').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong></div>
-            <div class="info-row"><span>Cashier:</span> <strong>${(order.cashier_name || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong></div>
-        </div>
-        <div class="items">
-            <strong style="font-size: 13px;">Items:</strong>
-            <table class="items-table">
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th style="text-align: center;">Qty</th>
-                        <th style="text-align: right;">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${itemsHtml}
-                </tbody>
-            </table>
-        </div>
-        <div class="total">
-            <div class="total-row">
-                <span>Subtotal:</span>
-                <span>₹${parseFloat(order.subtotal).toFixed(2)}</span>
-            </div>
-            <div class="total-row">
-                <span>Discount:</span>
-                <span>-₹${parseFloat(order.discount_amount).toFixed(2)}</span>
-            </div>
-            <div class="total-row">
-                <span>Tax:</span>
-                <span>₹${parseFloat(order.tax_amount).toFixed(2)}</span>
-            </div>
-            <div class="total-row total-amount" style="border-top: 1px solid #000; margin-top: 5px; padding-top: 5px;">
-                <span>Total:</span>
-                <span>₹${parseFloat(order.total).toFixed(2)}</span>
-            </div>
-        </div>
-        <div class="footer">
-            <p><strong>Payment Method:</strong> ${(order.payment_method || 'N/A').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
-            <p>Thank you for your purchase!</p>
-            <p>Printed on ${new Date().toLocaleString()}</p>
-        </div>
-    </div>
-    <script>window.print();</script>
-</body>
-</html>`;
-
-    try {
-        const win = window.open('', 'receipt_' + order.id, 'width=900,height=700,toolbar=no,location=no,menubar=no');
-        if (win) {
-            win.document.write(html);
-            win.document.close();
-            setTimeout(() => win.focus(), 100);
-        } else {
-            alert('Print window blocked. Please enable popups in your browser.');
-        }
-    } catch (e) {
-        alert('Error opening print window: ' + e.message);
-    }
-}
-
-function exportOrders() {
+function exportToCSV() {
     if (allOrders.length === 0) {
         alert('No orders to export');
         return;
     }
 
-    try {
-        let csv = 'Order ID,Customer,Cashier,Amount,Payment,Status,Date\n';
-        
-        allOrders.forEach(order => {
-            const date = new Date(order.created_at).toLocaleDateString();
-            const escapeCsv = (str) => {
-                str = (str || '').toString();
-                return '"' + str.replace(/"/g, '""') + '"';
-            };
-            
-            csv += [
-                order.order_number,
-                escapeCsv(order.customer_name || 'Walk-in'),
-                escapeCsv(order.cashier_name || 'N/A'),
-                parseFloat(order.total || 0).toFixed(2),
-                escapeCsv(order.payment_method || 'N/A'),
-                escapeCsv(order.order_status || 'pending'),
-                date
-            ].join(',') + '\n';
-        });
+    let csv = 'Order ID,Customer,Cashier,Amount,Payment,Status,Date\n';
+    allOrders.forEach(order => {
+        const date = new Date(order.created_at).toLocaleDateString();
+        csv += `${order.order_number},"${order.customer_name || 'Walk-in'}","${order.cashier_name || 'N/A'}",${order.total},"${order.payment_method || 'N/A'}","${order.order_status}","${date}"\n`;
+    });
 
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        
-        link.setAttribute('href', url);
-        link.setAttribute('download', `orders_export_${new Date().toISOString().split('T')[0]}.csv`);
-        link.style.visibility = 'hidden';
-        
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        URL.revokeObjectURL(url);
-        alert('✅ Orders exported successfully!');
-    } catch (e) {
-        alert('Error exporting orders: ' + e.message);
-    }
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `orders_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
 }
 </script>
 
-<?php include __DIR__ . '/_footer.php';
-
+<?php include __DIR__ . '/_footer.php'; ?>
