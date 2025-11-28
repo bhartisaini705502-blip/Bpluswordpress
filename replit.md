@@ -79,22 +79,33 @@ Provide a robust, web-based POS solution for WooCommerce-powered stores with sup
 - Consumer Key
 - Consumer Secret
 
-## Deployment Options
+## Integration & Deployment
 
-### 1. **LOCALHOST Development**
+### 🔗 **WooCommerce Integration**
+Complete guide to connect B-Plus POS to **any WooCommerce WordPress website**:
+- Get database credentials from your host
+- Generate WooCommerce REST API keys
+- Configure config.php with credentials
+- Test database and API connections
+- Troubleshooting common issues
+- **See WOOCOMMERCE_INTEGRATION.md for complete guide**
+
+### 🚀 **Deployment Options**
+
+#### 1. **LOCALHOST Development**
 - PHP Built-in Server: `php -S localhost:8000 -t public`
 - XAMPP: Place in `htdocs/`, start Apache & MySQL
 - Requirements: PHP 7.4+, MySQL 5.7+
 - **See DEPLOYMENT_GUIDE.md for detailed setup**
 
-### 2. **HOSTINGER Production**
+#### 2. **HOSTINGER Production**
 - FTP upload via FileZilla or File Manager
 - Create database in Hostinger control panel
 - Configure `config/config.php` with credentials
 - Enable SSL/HTTPS automatically
 - **See DEPLOYMENT_GUIDE.md for step-by-step**
 
-### 3. **REPLIT Publishing** (Coming Soon)
+#### 3. **REPLIT Publishing** (Coming Soon)
 - One-click deployment to production
 - Automatic HTTPS with custom domain
 - Replit handles infrastructure & scaling
