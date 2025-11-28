@@ -107,24 +107,25 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            padding: 20px;
+            padding: 12px 12px;
             overflow: hidden;
+            max-width: calc(100vw - 420px);
         }
 
         /* Search & Filter Bar */
         .search-filter-bar {
             background: white;
-            padding: 16px;
-            border-radius: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.06);
-            margin-bottom: 16px;
+            margin-bottom: 8px;
         }
 
         .search-row {
             display: grid;
             grid-template-columns: 1fr auto 1fr;
-            gap: 12px;
-            margin-bottom: 12px;
+            gap: 8px;
+            margin-bottom: 8px;
         }
 
         .barcode-search {
@@ -132,11 +133,11 @@
         }
 
         .barcode-search input {
-            padding-left: 40px;
-            height: 48px;
-            font-size: 16px;
+            padding-left: 36px;
+            height: 40px;
+            font-size: 14px;
             border: 2px solid #e1e8ed;
-            border-radius: 8px;
+            border-radius: 6px;
         }
 
         .barcode-search input:focus {
@@ -160,18 +161,18 @@
 
         .category-pills {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
         }
 
         .category-pill {
-            padding: 8px 18px;
+            padding: 6px 12px;
             border: 1.5px solid #e1e8ed;
             background: white;
-            border-radius: 25px;
+            border-radius: 20px;
             cursor: pointer;
             transition: all 0.2s;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: 500;
         }
 
@@ -205,16 +206,18 @@
 
         .products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 12px;
-            padding-bottom: 20px;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+            padding-bottom: 12px;
+            padding-left: 4px;
+            padding-right: 4px;
         }
 
         .product-card {
             background: white;
             border: 1.5px solid #e8e8e8;
-            border-radius: 10px;
-            padding: 14px;
+            border-radius: 8px;
+            padding: 10px;
             cursor: pointer;
             transition: all 0.2s;
             position: relative;
@@ -241,10 +244,10 @@
 
         .product-name {
             font-weight: 600;
-            font-size: 14px;
+            font-size: 12px;
             color: #2c3e50;
-            margin-bottom: 6px;
-            line-height: 1.3;
+            margin-bottom: 4px;
+            line-height: 1.2;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -252,17 +255,17 @@
         }
 
         .product-sku {
-            font-size: 11px;
+            font-size: 10px;
             color: #7f8c8d;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
         .product-stock {
             display: flex;
             align-items: center;
-            gap: 6px;
-            margin-bottom: 10px;
-            font-size: 12px;
+            gap: 4px;
+            margin-bottom: 6px;
+            font-size: 10px;
         }
 
         .stock-indicator {
@@ -276,7 +279,7 @@
         .stock-out { background: #e74c3c; }
 
         .product-price {
-            font-size: 18px;
+            font-size: 14px;
             font-weight: 700;
             color: #27ae60;
         }
@@ -284,8 +287,8 @@
         .product-price-old {
             text-decoration: line-through;
             color: #95a5a6;
-            font-size: 14px;
-            margin-left: 6px;
+            font-size: 11px;
+            margin-left: 4px;
         }
 
         .loading-spinner {
