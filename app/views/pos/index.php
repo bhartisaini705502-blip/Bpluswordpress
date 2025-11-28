@@ -2979,72 +2979,131 @@
         function openCashierReturns() {
             cashierOrderData = null;
             cashierSelectedProduct = null;
-            document.getElementById('cashierReturnOrderNumber').value = '';
-            document.getElementById('cashierOrderInfo').style.display = 'none';
-            document.getElementById('cashierReturnForm').style.display = 'none';
-            document.getElementById('processCashierReturnBtn').disabled = true;
-            const modal = new bootstrap.Modal(document.getElementById('cashierReturnModal'));
-            modal.show();
+            const orderInput = document.getElementById('cashierReturnOrderNumber');
+            const orderInfo = document.getElementById('cashierOrderInfo');
+            const returnForm = document.getElementById('cashierReturnForm');
+            const processBtn = document.getElementById('processCashierReturnBtn');
+            const modal = document.getElementById('cashierReturnModal');
+            
+            if (orderInput) orderInput.value = '';
+            if (orderInfo) orderInfo.style.display = 'none';
+            if (returnForm) returnForm.style.display = 'none';
+            if (processBtn) processBtn.disabled = true;
+            if (modal) {
+                const bsModal = new bootstrap.Modal(modal);
+                bsModal.show();
+            }
         }
 
         function cashierLoadOrder() {
-            const orderNumber = document.getElementById('cashierReturnOrderNumber').value.trim();
+            const orderInput = document.getElementById('cashierReturnOrderNumber');
+            const orderInfo = document.getElementById('cashierOrderInfo');
+            const orderDetails = document.getElementById('cashierOrderDetails');
+            const returnForm = document.getElementById('cashierReturnForm');
+            const refundAmount = document.getElementById('cashierTotalRefund');
+            
+            if (!orderInput) {
+                alert('Order input field not found');
+                return;
+            }
+            
+            const orderNumber = orderInput.value.trim();
             if (!orderNumber) {
                 alert('Please enter an order number');
                 return;
             }
-            document.getElementById('cashierOrderInfo').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
-            document.getElementById('cashierOrderInfo').style.display = 'block';
+            
+            if (orderInfo) {
+                orderInfo.innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
+                orderInfo.style.display = 'block';
+            }
             
             fetch(`/api/orders/search?q=${encodeURIComponent(orderNumber)}`)
                 .then(r => r.json())
                 .then(data => {
                     if (data.success && data.orders && data.orders.length > 0) {
                         cashierOrderData = data.orders[0];
-                        document.getElementById('cashierOrderDetails').innerHTML = `
-                            <strong>Order #: ${cashierOrderData.order_number}</strong><br>
-                            Customer: ${cashierOrderData.customer_name || 'Walk-in'}<br>
-                            Total: ₹${parseFloat(cashierOrderData.total).toFixed(2)}<br>
-                            Date: ${new Date(cashierOrderData.created_at).toLocaleDateString()}
-                        `;
-                        document.getElementById('cashierReturnForm').style.display = 'block';
-                        document.getElementById('cashierTotalRefund').textContent = parseFloat(cashierOrderData.total).toFixed(2);
+                        if (orderDetails) {
+                            orderDetails.innerHTML = `
+                                <strong>Order #: ${cashierOrderData.order_number}</strong><br>
+                                Customer: ${cashierOrderData.customer_name || 'Walk-in'}<br>
+                                Total: ₹${parseFloat(cashierOrderData.total).toFixed(2)}<br>
+                                Date: ${new Date(cashierOrderData.created_at).toLocaleDateString()}
+                            `;
+                        }
+                        if (returnForm) returnForm.style.display = 'block';
+                        if (refundAmount) refundAmount.textContent = parseFloat(cashierOrderData.total).toFixed(2);
                     } else {
-                        document.getElementById('cashierOrderInfo').innerHTML = '<span class="text-danger">Order not found</span>';
+                        if (orderInfo) orderInfo.innerHTML = '<span class="text-danger">Order not found</span>';
                     }
                 })
-                .catch(e => document.getElementById('cashierOrderInfo').innerHTML = '<span class="text-danger">Error: ' + e.message + '</span>');
+                .catch(e => {
+                    if (orderInfo) orderInfo.innerHTML = '<span class="text-danger">Error: ' + (e.message || 'Unknown error') + '</span>';
+                });
         }
 
         function updateCashierReturnType() {
-            const type = document.getElementById('cashierReturnType').value;
-            document.getElementById('exchangeProductSection').style.display = type === 'exchange' ? 'block' : 'none';
-            document.getElementById('processCashierReturnBtn').disabled = type !== 'exchange';
+            const typeSelect = document.getElementById('cashierReturnType');
+            const exchangeSection = document.getElementById('exchangeProductSection');
+            const processBtn = document.getElementById('processCashierReturnBtn');
+            
+            if (!typeSelect) return;
+            const type = typeSelect.value;
+            
+            if (exchangeSection) {
+                exchangeSection.style.display = type === 'exchange' ? 'block' : 'none';
+            }
+            if (processBtn) {
+                processBtn.disabled = !type;
+            }
         }
 
         function searchCashierProducts() {
-            const search = document.getElementById('searchCashierProduct').value.trim();
-            if (!search) { alert('Enter a product name'); return; }
+            const searchInput = document.getElementById('searchCashierProduct');
+            const resultsDiv = document.getElementById('productSearchResults');
+            
+            if (!searchInput) {
+                alert('Search input not found');
+                return;
+            }
+            
+            const search = searchInput.value.trim();
+            if (!search) {
+                alert('Enter a product name');
+                return;
+            }
             
             fetch(`/api/products?search=${encodeURIComponent(search)}`)
                 .then(r => r.json())
                 .then(data => {
-                    if (data.success && data.products) {
+                    if (data.success && data.products && resultsDiv) {
                         let html = '<div class="list-group">';
                         data.products.slice(0, 5).forEach(p => {
                             const price = parseFloat(p.sale_price || p.regular_price);
-                            html += `<button class="list-group-item list-group-item-action" onclick='selectCashierProduct(${JSON.stringify({id: p.product_id, name: p.name, price: price})})'><strong>${p.name}</strong><br><small>₹${price.toFixed(2)}</small></button>`;
+                            html += `<button type="button" class="list-group-item list-group-item-action" onclick='selectCashierProduct(${JSON.stringify({id: p.product_id, name: p.name, price: price})})'><strong>${p.name}</strong><br><small>₹${price.toFixed(2)}</small></button>`;
                         });
                         html += '</div>';
-                        document.getElementById('productSearchResults').innerHTML = html;
+                        resultsDiv.innerHTML = html;
+                    }
+                })
+                .catch(e => {
+                    if (resultsDiv) {
+                        resultsDiv.innerHTML = '<div class="alert alert-danger">Error searching products</div>';
                     }
                 });
         }
 
         function selectCashierProduct(product) {
             cashierSelectedProduct = product;
-            document.getElementById('productSearchResults').innerHTML = `<div class="alert alert-success">Selected: <strong>${product.name}</strong> - ₹${product.price.toFixed(2)}</div>`;
-            document.getElementById('processCashierReturnBtn').disabled = false;
+            const resultsDiv = document.getElementById('productSearchResults');
+            const processBtn = document.getElementById('processCashierReturnBtn');
+            
+            if (resultsDiv) {
+                resultsDiv.innerHTML = `<div class="alert alert-success">Selected: <strong>${product.name}</strong> - ₹${product.price.toFixed(2)}</div>`;
+            }
+            if (processBtn) {
+                processBtn.disabled = false;
+            }
         }
 
         function processCashierReturn() {
@@ -3140,6 +3199,11 @@
                                 <label class="form-label">Amount</label>
                                 <input type="text" class="form-control" id="cashierRefundAmount" readonly placeholder="₹0.00">
                             </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Notes (Optional)</label>
+                            <textarea class="form-control" id="cashierReturnNotes" rows="2" placeholder="Add any notes about this return..."></textarea>
                         </div>
                         
                         <div id="exchangeProductSection" style="display:none;" class="mb-3">
