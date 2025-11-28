@@ -3022,61 +3022,78 @@
             }
             
             fetch(`/api/orders/search?q=${encodeURIComponent(orderNumber)}`)
-                .then(r => r.json())
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(data => {
-                    if (data.success && data.orders && data.orders.length > 0) {
-                        cashierOrderData = data.orders[0];
-                        
-                        // Build order details with items
-                        let detailsHtml = `
-                            <div class="mb-2">
-                                <strong>Order #: ${escapeHtml(cashierOrderData.order_number)}</strong><br>
-                                Customer: ${escapeHtml(cashierOrderData.customer_name || 'Walk-in')}<br>
-                                Total: ₹${parseFloat(cashierOrderData.total).toFixed(2)}<br>
-                                Date: ${new Date(cashierOrderData.created_at).toLocaleDateString()}
-                            </div>
-                            <div class="mt-3">
-                                <label class="fw-bold">Order Items:</label>
-                                <div id="cashierOrderItemsList" class="border rounded p-2" style="max-height: 200px; overflow-y: auto; background: #f9f9f9;">
-                        `;
-                        
-                        // Display order items
-                        if (cashierOrderData.line_items && Array.isArray(cashierOrderData.line_items) && cashierOrderData.line_items.length > 0) {
-                            cashierOrderData.line_items.forEach(item => {
-                                const itemPrice = parseFloat(item.total || item.price || 0);
-                                const itemQty = parseInt(item.quantity || 1);
-                                detailsHtml += `
-                                    <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="font-size: 13px;">
-                                        <div style="flex: 1;">
-                                            <strong>${escapeHtml(item.product_name || 'Product')}</strong><br>
-                                            <small>ID: ${escapeHtml(item.product_id || '')}</small>
-                                        </div>
-                                        <div style="text-align: right;">
-                                            <div>Qty: ${itemQty}</div>
-                                            <div style="font-weight: 600;">₹${itemPrice.toFixed(2)}</div>
-                                        </div>
-                                    </div>
-                                `;
-                            });
-                        } else {
-                            detailsHtml += '<div class="text-muted p-2"><i class="fas fa-box"></i> No items in this order</div>';
-                        }
-                        
-                        detailsHtml += '</div></div>';
-                        
-                        if (orderDetails) {
-                            orderDetails.innerHTML = detailsHtml;
-                        }
-                        
-                        if (returnForm) returnForm.style.display = 'block';
-                        if (refundAmount) refundAmount.textContent = parseFloat(cashierOrderData.total).toFixed(2);
-                    } else {
-                        if (orderInfo) orderInfo.innerHTML = '<span class="text-danger">Order not found</span>';
+                    console.log('Order search response:', data);
+                    
+                    if (!data) {
+                        throw new Error('Empty response');
                     }
+                    
+                    if (data.success === false) {
+                        if (orderInfo) orderInfo.innerHTML = `<span class="text-danger"><i class="fas fa-exclamation-circle"></i> ${data.message || 'Order not found'}</span>`;
+                        return;
+                    }
+                    
+                    if (!data.orders || data.orders.length === 0) {
+                        if (orderInfo) orderInfo.innerHTML = '<span class="text-danger"><i class="fas fa-exclamation-circle"></i> Order not found</span>';
+                        return;
+                    }
+                    
+                    cashierOrderData = data.orders[0];
+                    console.log('Order data loaded:', cashierOrderData);
+                    
+                    // Build order details with items
+                    let detailsHtml = `
+                        <div class="mb-2">
+                            <strong>Order #: ${escapeHtml(cashierOrderData.order_number || 'N/A')}</strong><br>
+                            Customer: ${escapeHtml(cashierOrderData.customer_name || 'Walk-in')}<br>
+                            Total: ₹${parseFloat(cashierOrderData.total || 0).toFixed(2)}<br>
+                            Date: ${cashierOrderData.created_at ? new Date(cashierOrderData.created_at).toLocaleDateString() : 'N/A'}
+                        </div>
+                        <div class="mt-3">
+                            <label class="fw-bold">Order Items:</label>
+                            <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto; background: #f9f9f9;">
+                    `;
+                    
+                    // Display order items
+                    if (cashierOrderData.line_items && Array.isArray(cashierOrderData.line_items) && cashierOrderData.line_items.length > 0) {
+                        cashierOrderData.line_items.forEach(item => {
+                            const itemPrice = parseFloat(item.total || item.price || 0);
+                            const itemQty = parseInt(item.quantity || 1);
+                            detailsHtml += `
+                                <div class="d-flex justify-content-between align-items-center p-2 border-bottom" style="font-size: 13px;">
+                                    <div style="flex: 1;">
+                                        <strong>${escapeHtml(item.product_name || 'Product')}</strong><br>
+                                        <small>ID: ${escapeHtml(item.product_id || '')}</small>
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div>Qty: ${itemQty}</div>
+                                        <div style="font-weight: 600;">₹${itemPrice.toFixed(2)}</div>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        detailsHtml += '<div class="text-muted p-2"><i class="fas fa-box"></i> No items in this order</div>';
+                    }
+                    
+                    detailsHtml += '</div></div>';
+                    
+                    if (orderDetails) {
+                        orderDetails.innerHTML = detailsHtml;
+                    }
+                    
+                    if (returnForm) returnForm.style.display = 'block';
+                    if (refundAmount) refundAmount.textContent = parseFloat(cashierOrderData.total || 0).toFixed(2);
+                    console.log('Order details loaded successfully');
                 })
                 .catch(e => {
-                    if (orderInfo) orderInfo.innerHTML = '<span class="text-danger">Error: ' + (e.message || 'Unknown error') + '</span>';
                     console.error('Order loading error:', e);
+                    if (orderInfo) orderInfo.innerHTML = '<span class="text-danger"><i class="fas fa-times-circle"></i> Error: ' + (e.message || 'Unknown error') + '</span>';
                 });
         }
 
