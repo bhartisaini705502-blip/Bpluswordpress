@@ -89,6 +89,7 @@ $router->get('/api/orders/held', 'APIController@getHeldOrders');
 $router->post('/api/orders/resume/{orderId}', 'APIController@resumeHeldOrder');
 $router->post('/api/orders/cancel/{orderId}', 'APIController@cancelHeldOrder');
 $router->get('/api/orders/my-orders', 'APIController@getMyOrders');
+$router->get('/api/orders/search', 'APIController@searchOrders');
 $router->get('/api/tax-rules', 'APIController@getTaxRules');
 $router->get('/api/tax-rules/{id}', 'APIController@getTaxRule');
 $router->post('/api/tax-rules', 'APIController@createTaxRule');

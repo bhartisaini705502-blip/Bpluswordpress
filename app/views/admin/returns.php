@@ -359,11 +359,11 @@ function loadOrderForReturn() {
     
     document.getElementById('returnOrderDetails').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
     
-    fetch(`/api/order?search=${encodeURIComponent(orderNumber)}`)
+    fetch(`/api/orders/search?q=${encodeURIComponent(orderNumber)}`)
         .then(response => response.json())
         .then(data => {
-            if (data.success && data.order) {
-                returnOrderData = data.order;
+            if (data.success && data.orders && data.orders.length > 0) {
+                returnOrderData = data.orders[0];
                 displayReturnOrderDetails();
                 loadReturnItems();
             } else {
@@ -481,11 +481,11 @@ function loadOrderForExchange() {
     
     document.getElementById('exchangeOrderDetails').innerHTML = '<div class="spinner-border spinner-border-sm"></div> Loading...';
     
-    fetch(`/api/order?search=${encodeURIComponent(orderNumber)}`)
+    fetch(`/api/orders/search?q=${encodeURIComponent(orderNumber)}`)
         .then(response => response.json())
         .then(data => {
-            if (data.success && data.order) {
-                exchangeOrderData = data.order;
+            if (data.success && data.orders && data.orders.length > 0) {
+                exchangeOrderData = data.orders[0];
                 displayExchangeOrderDetails();
                 loadExchangeItems();
             } else {

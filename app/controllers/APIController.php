@@ -353,6 +353,55 @@ class APIController extends BaseController {
     }
     
     /**
+     * Search orders by order number
+     */
+    public function searchOrders() {
+        $this->requireAuth();
+        
+        $search = sanitize(getGet('q', ''));
+        if (empty($search)) {
+            $this->json(['success' => false, 'message' => 'Search term required'], 400);
+        }
+        
+        try {
+            $db = Database::getInstance();
+            $prefix = $db->getPrefix();
+            
+            $stmt = $db->query("
+                SELECT 
+                    o.id,
+                    o.order_number,
+                    o.customer_id,
+                    o.subtotal,
+                    o.tax_amount,
+                    o.discount_amount,
+                    o.total,
+                    o.payment_method,
+                    o.status,
+                    o.created_at,
+                    c.display_name as customer_name,
+                    u.display_name as cashier_name
+                FROM pos_orders o
+                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
+                LEFT JOIN {$prefix}users u ON o.user_id = u.ID
+                WHERE o.order_number LIKE ? OR o.id = ?
+                ORDER BY o.created_at DESC
+                LIMIT 5
+            ", ['%' . $search . '%', (int)$search]);
+            
+            $orders = $stmt->fetchAll();
+            
+            if ($orders) {
+                $this->json(['success' => true, 'orders' => $orders]);
+            } else {
+                $this->json(['success' => false, 'message' => 'No orders found'], 404);
+            }
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+    
+    /**
      * Get cashier's order history
      */
     public function getMyOrders() {
