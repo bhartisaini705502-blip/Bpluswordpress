@@ -1958,7 +1958,7 @@
                                        class="item-discount-input" 
                                        value="${itemDiscount}" 
                                        min="0" 
-                                       max="${salePrice}"
+                                       max="${mrp}"
                                        onchange="updateItemDiscount(${id}, this.value)"
                                        placeholder="0"
                                        style="width: 100%; padding: 4px; border: 1.5px solid #e1e8ed; border-radius: 4px; font-size: 11px;">
