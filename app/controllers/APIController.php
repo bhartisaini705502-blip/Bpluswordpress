@@ -367,22 +367,15 @@ class APIController extends BaseController {
             $db = Database::getInstance();
             $prefix = $db->getPrefix();
             
+            // First, try to find the order - use flexible column matching
             $stmt = $db->query("
                 SELECT 
                     o.id,
                     o.order_number,
                     o.customer_id,
-                    o.subtotal,
-                    o.tax_amount,
-                    o.discount_amount,
                     o.total,
-                    o.payment_method,
-                    o.created_at,
-                    c.display_name as customer_name,
-                    u.display_name as cashier_name
+                    o.created_at
                 FROM pos_orders o
-                LEFT JOIN {$prefix}users c ON o.customer_id = c.ID
-                LEFT JOIN {$prefix}users u ON o.user_id = u.ID
                 WHERE o.order_number LIKE ? OR o.id = ?
                 ORDER BY o.created_at DESC
                 LIMIT 5
@@ -391,41 +384,72 @@ class APIController extends BaseController {
             $orders = $stmt->fetchAll();
             
             if ($orders) {
-                // Fetch line items for each order
+                // Fetch line items for each order with flexible column handling
                 foreach ($orders as &$order) {
-                    $itemStmt = $db->query("
-                        SELECT 
-                            id,
-                            order_id,
-                            product_id,
-                            quantity,
-                            price,
-                            tax
-                        FROM pos_order_items
-                        WHERE order_id = ?
-                        ORDER BY id ASC
-                    ", [$order['id']]);
-                    
-                    $items = $itemStmt->fetchAll();
-                    
-                    // Fetch product names for display
-                    foreach ($items as &$item) {
-                        try {
-                            $prodStmt = $db->query("
-                                SELECT post_title as product_name 
-                                FROM {$prefix}posts 
-                                WHERE ID = ? AND post_type = 'product'
-                                LIMIT 1
-                            ", [(int)$item['product_id']]);
+                    // Try multiple column patterns to handle schema variations
+                    $lineItems = [];
+                    try {
+                        // Try getting items with flexible column selection
+                        $itemStmt = $db->query("
+                            SELECT *
+                            FROM pos_order_items
+                            WHERE order_id = ?
+                            ORDER BY id ASC
+                        ", [$order['id']]);
+                        
+                        $items = $itemStmt->fetchAll();
+                        
+                        foreach ($items as $item) {
+                            $productName = 'Product';
                             
-                            $prod = $prodStmt->fetch();
-                            $item['product_name'] = $prod ? $prod['product_name'] : 'Product #' . $item['product_id'];
-                        } catch (Exception $e) {
-                            $item['product_name'] = 'Product #' . $item['product_id'];
+                            // Check for product_name in the item itself
+                            if (!empty($item['product_name'])) {
+                                $productName = $item['product_name'];
+                            } elseif (!empty($item['product_id'])) {
+                                // Try to fetch from WordPress products table
+                                try {
+                                    $prodStmt = $db->query("
+                                        SELECT post_title 
+                                        FROM {$prefix}posts 
+                                        WHERE ID = ? AND post_type = 'product'
+                                        LIMIT 1
+                                    ", [(int)$item['product_id']]);
+                                    
+                                    $prod = $prodStmt->fetch();
+                                    $productName = $prod ? $prod['post_title'] : 'Product #' . $item['product_id'];
+                                } catch (Exception $e) {
+                                    $productName = 'Product #' . $item['product_id'];
+                                }
+                            }
+                            
+                            $lineItems[] = [
+                                'product_id' => $item['product_id'] ?? 0,
+                                'product_name' => $productName,
+                                'quantity' => $item['quantity'] ?? 0,
+                                'price' => $item['price'] ?? $item['unit_price'] ?? 0,
+                                'total' => $item['line_total'] ?? ($item['price'] ?? 0) * ($item['quantity'] ?? 0)
+                            ];
                         }
+                    } catch (Exception $e) {
+                        error_log("Error fetching order items: " . $e->getMessage());
                     }
                     
-                    $order['line_items'] = $items;
+                    $order['line_items'] = $lineItems;
+                    
+                    // Add customer name
+                    if (!empty($order['customer_id'])) {
+                        try {
+                            $custStmt = $db->query("
+                                SELECT display_name FROM {$prefix}users WHERE ID = ? LIMIT 1
+                            ", [(int)$order['customer_id']]);
+                            $cust = $custStmt->fetch();
+                            $order['customer_name'] = $cust ? $cust['display_name'] : 'Walk-in Customer';
+                        } catch (Exception $e) {
+                            $order['customer_name'] = 'Walk-in Customer';
+                        }
+                    } else {
+                        $order['customer_name'] = 'Walk-in Customer';
+                    }
                 }
                 
                 $this->json(['success' => true, 'orders' => $orders]);
@@ -433,6 +457,7 @@ class APIController extends BaseController {
                 $this->json(['success' => false, 'message' => 'No orders found'], 404);
             }
         } catch (Exception $e) {
+            error_log("Order search error: " . $e->getMessage());
             $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
         }
     }
