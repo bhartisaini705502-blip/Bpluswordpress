@@ -3236,9 +3236,18 @@
                                 <label class="form-label">Reason *</label>
                                 <select class="form-select" id="cashierReturnReason">
                                     <option value="">Select...</option>
-                                    <option value="defective">Defective</option>
-                                    <option value="wrong_item">Wrong Item</option>
-                                    <option value="quality_issue">Quality Issue</option>
+                                    <option value="defective">Defective/Not Working</option>
+                                    <option value="wrong_item">Wrong Item Sent</option>
+                                    <option value="quality_issue">Poor Quality</option>
+                                    <option value="damaged">Damaged/Broken</option>
+                                    <option value="not_as_described">Not As Described</option>
+                                    <option value="size_fit">Size/Fit Issue</option>
+                                    <option value="color_mismatch">Color Mismatch</option>
+                                    <option value="missing_parts">Missing Parts</option>
+                                    <option value="duplicate_order">Duplicate Order</option>
+                                    <option value="changed_mind">Changed Mind</option>
+                                    <option value="expiry_expired">Expired Product</option>
+                                    <option value="other">Other</option>
                                 </select>
                             </div>
                         </div>
@@ -3249,7 +3258,8 @@
                                 <select class="form-select" id="cashierRefundMethod">
                                     <option value="">Select...</option>
                                     <option value="cash">Cash</option>
-                                    <option value="original_payment">Original Payment</option>
+                                    <option value="original_payment">Original Payment Method</option>
+                                    <option value="store_credit">Store Credit</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
