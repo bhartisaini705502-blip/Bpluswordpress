@@ -1529,12 +1529,25 @@
                 // Show rewards section and fetch loyalty points
                 $('#rewardsSection').slideDown();
                 fetchCustomerLoyaltyPoints();
+                
+                // Load and display store credits
                 loadCustomerStoreCredit(selectedCustomer.id);
+                
+                // Show header credit section
+                setTimeout(() => {
+                    const credit = parseFloat($('#headerCreditAmount').text() || 0);
+                    if (credit > 0) {
+                        $('#headerCustomerCredit').show();
+                    } else {
+                        $('#headerCustomerCredit').hide();
+                    }
+                }, 300);
             } else {
                 $('#headerCustomerSection').hide();
                 $('#cartHeaderCoupon').hide();
                 $('#rewardsSection').slideUp();
                 $('#loyaltyBox').hide();
+                $('#headerCustomerCredit').hide();
                 customerLoyaltyPoints = 0;
             }
         }
@@ -3184,13 +3197,24 @@
                     refund_amount: amount,
                     refund_method: method,
                     replacement_product_id: cashierSelectedProduct?.id || null,
-                    notes: document.getElementById('cashierReturnNotes').value
+                    notes: document.getElementById('cashierReturnNotes').value,
+                    csrf_token: document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
                 })
             })
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
                     alert('✅ ' + (type === 'exchange' ? 'Exchange' : 'Return') + ' Processed!\n\nReturn #: ' + data.return_number);
+                    
+                    // Update order status to "returned" or "exchanged" 
+                    fetch(`/api/orders/${cashierOrderData.id}/update-status`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            status: type === 'exchange' ? 'exchanged' : 'returned'
+                        })
+                    }).catch(e => console.error('Status update error:', e));
+                    
                     bootstrap.Modal.getInstance(document.getElementById('cashierReturnModal')).hide();
                     setTimeout(() => location.reload(), 1000);
                 } else {
