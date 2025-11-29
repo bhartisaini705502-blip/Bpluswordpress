@@ -1798,6 +1798,18 @@ class AdminController extends BaseController {
                 'stock_manager' => true,
                 'icon' => 'fa-bell'
             ],
+            [
+                'id' => 30,
+                'category' => 'Customer Management',
+                'name' => 'Store Credits Management',
+                'url' => '/admin/store-credits',
+                'description' => 'Monitor and manage all store credits across customers',
+                'admin' => true,
+                'manager' => true,
+                'cashier' => false,
+                'stock_manager' => false,
+                'icon' => 'fa-gift'
+            ],
         ];
         
         // Group features by category

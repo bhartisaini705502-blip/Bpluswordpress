@@ -7,7 +7,7 @@
                     <p class="text-muted">Complete list of all available features with role-based access control</p>
                 </div>
                 <div>
-                    <span class="badge bg-success fs-6">29 Total Features</span>
+                    <span class="badge bg-success fs-6">30 Total Features</span>
                 </div>
             </div>
         </div>
