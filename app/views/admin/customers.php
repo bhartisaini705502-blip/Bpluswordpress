@@ -502,6 +502,7 @@
                             <th>Email</th>
                             <th>Phone</th>
                             <th class="hide-mobile">City</th>
+                            <th>Store Credits</th>
                             <th class="hide-mobile">Joined</th>
                             <th style="text-align: center;">Actions</th>
                         </tr>
@@ -739,7 +740,7 @@
             if (customers.length === 0) {
                 tbody.html(`
                     <tr>
-                        <td colspan="7" class="empty-state">
+                        <td colspan="8" class="empty-state">
                             <i class="fas fa-inbox"></i>
                             <p>No customers found</p>
                         </td>
@@ -751,6 +752,7 @@
             customers.forEach(customer => {
                 const joinDate = new Date(customer.created_at).toLocaleDateString();
                 const name = (customer.first_name || '') + ' ' + (customer.last_name || '');
+                const storeCredit = parseFloat(customer.store_credit || 0).toFixed(2);
 
                 tbody.append(`
                     <tr>
@@ -762,6 +764,7 @@
                         <td>${escapeHtml(customer.email || 'N/A')}</td>
                         <td>${escapeHtml(customer.mobile || 'N/A')}</td>
                         <td class="hide-mobile">${escapeHtml(customer.city || 'N/A')}</td>
+                        <td><span class="badge ${storeCredit > 0 ? 'bg-success' : 'bg-secondary'}">₹${storeCredit}</span></td>
                         <td class="hide-mobile">${joinDate}</td>
                         <td style="text-align: center;">
                             <div class="action-buttons">
