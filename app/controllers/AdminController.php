@@ -765,6 +765,46 @@ class AdminController extends BaseController {
             
             $returnId = $db->lastInsertId();
             
+            // Get order details to find customer
+            $stmt = $db->query("SELECT customer_id FROM pos_orders WHERE id = ?", [$data['order_id']]);
+            $order = $stmt->fetch();
+            
+            // If refund method is store_credit, create store credit entry
+            if ($data['refund_method'] === 'store_credit' && $order && $order['customer_id'] > 0) {
+                $creditNumber = 'SC-' . date('Ymd') . '-' . str_pad(mt_rand(1, 9999), 4, '0', STR_PAD_LEFT);
+                
+                // Create store credit
+                $db->query("
+                    INSERT INTO pos_store_credit 
+                    (customer_id, credit_number, amount, balance, source_type, source_id, issued_by, status, created_at)
+                    VALUES (?, ?, ?, ?, 'refund', ?, ?, 'active', NOW())
+                ", [
+                    $order['customer_id'],
+                    $creditNumber,
+                    $data['refund_amount'],
+                    $data['refund_amount'],
+                    $data['order_id'],
+                    Session::get('user_id') ?: 0
+                ]);
+                
+                $creditId = $db->lastInsertId();
+                
+                // Log store credit transaction
+                $db->query("
+                    INSERT INTO pos_store_credit_transactions 
+                    (store_credit_id, order_id, transaction_type, amount, balance_after, description, processed_by, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+                ", [
+                    $creditId,
+                    $data['order_id'],
+                    'issue',
+                    $data['refund_amount'],
+                    $data['refund_amount'],
+                    'Store credit issued from return/refund - ' . $data['return_reason'],
+                    Session::get('user_id') ?: 0
+                ]);
+            }
+            
             $this->json(['success' => true, 'message' => 'Return processed successfully', 'return_number' => $returnNumber, 'return_id' => $returnId]);
         } catch (Exception $e) {
             $this->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
