@@ -327,11 +327,25 @@
                         }
                         
                         // Group tax by rate
-                        $taxKey = number_format($taxPercent, 2);
-                        if (!isset($taxBreakdown[$taxKey])) {
-                            $taxBreakdown[$taxKey] = 0;
+                        if ($itemTax > 0) {
+                            $taxKey = number_format($taxPercent, 2);
+                            
+                            // Check for line_tax_data which is a serialized array in WooCommerce
+                            if (!empty($item['line_tax_data'])) {
+                                try {
+                                    $taxData = unserialize($item['line_tax_data']);
+                                    if (isset($taxData['total']) && is_array($taxData['total'])) {
+                                        // If we have multiple taxes, we might need to iterate
+                                        // For now, let's stick to the main rate calculated
+                                    }
+                                } catch (Exception $e) {}
+                            }
+
+                            if (!isset($taxBreakdown[$taxKey])) {
+                                $taxBreakdown[$taxKey] = 0;
+                            }
+                            $taxBreakdown[$taxKey] += $itemTax;
                         }
-                        $taxBreakdown[$taxKey] += $itemTax;
                 ?>
                 <tr>
                     <td>
@@ -396,8 +410,15 @@
         <!-- Debugging Info (Hidden) -->
         <!-- 
         Order Tax: <?php echo $order['tax_amount'] ?? 'N/A'; ?>
+        Order Subtotal: <?php echo $order['subtotal'] ?? 'N/A'; ?>
         Items Count: <?php echo count($items); ?>
         Tax Breakdown Keys: <?php echo implode(', ', array_keys($taxBreakdown)); ?>
+        Raw Item Data:
+        <?php foreach ($items as $item): ?>
+          - Name: <?php echo $item['product_name'] ?? $item['name'] ?? 'N/A'; ?>
+          - Tax Amount: <?php echo $item['tax_amount'] ?? 'N/A'; ?>
+          - Line Total: <?php echo $item['total'] ?? $item['line_total'] ?? 'N/A'; ?>
+        <?php endforeach; ?>
         -->
         
         <!-- Payment Info -->
