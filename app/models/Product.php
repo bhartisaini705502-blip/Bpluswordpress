@@ -228,17 +228,33 @@ class Product extends BaseModel {
     }
 
     /**
-     * Get total products count
+     * Update stock quantity
      */
-    public function getTotalProducts() {
-        $sql = "SELECT COUNT(*) as total 
-                FROM {$this->prefix}posts 
-                WHERE post_type = 'product' 
-                AND post_status = 'publish'";
-        
+    public function updateStock($productId, $newQuantity) {
+        $sql = "UPDATE {$this->prefix}postmeta 
+                SET meta_value = ? 
+                WHERE post_id = ? AND meta_key = '_stock'";
         $stmt = $this->db->prepare($sql);
-        $stmt->execute();
-        $result = $stmt->fetch();
-        return $result['total'] ?? 0;
+        $stmt->execute([$newQuantity, $productId]);
+        
+        // Also update stock status
+        $status = $newQuantity > 0 ? 'instock' : 'outofstock';
+        $sql = "UPDATE {$this->prefix}postmeta 
+                SET meta_value = ? 
+                WHERE post_id = ? AND meta_key = '_stock_status'";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$status, $productId]);
+        
+        return true;
+    }
+
+    /**
+     * Delete product
+     */
+    public function deleteProduct($productId) {
+        // In a real WooCommerce environment, you'd mark as 'trash'
+        $sql = "UPDATE {$this->prefix}posts SET post_status = 'trash' WHERE ID = ?";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([$productId]);
     }
 }

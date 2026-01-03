@@ -1850,4 +1850,41 @@ class APIController extends BaseController {
             $this->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
+
+    /**
+     * Update product stock
+     */
+    public function updateProductStock($productId) {
+        $this->requireAuth();
+        
+        $input = json_decode(file_get_contents('php://input'), true);
+        $newQuantity = isset($input['quantity']) ? (int)$input['quantity'] : null;
+        
+        if ($newQuantity === null) {
+            $this->json(['success' => false, 'message' => 'Quantity is required'], 400);
+        }
+        
+        $productModel = new Product();
+        try {
+            $productModel->updateStock($productId, $newQuantity);
+            $this->json(['success' => true, 'message' => 'Stock updated successfully']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Delete product
+     */
+    public function deleteProduct($productId) {
+        $this->requireAuth();
+        
+        $productModel = new Product();
+        try {
+            $productModel->deleteProduct($productId);
+            $this->json(['success' => true, 'message' => 'Product deleted successfully']);
+        } catch (Exception $e) {
+            $this->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
 }

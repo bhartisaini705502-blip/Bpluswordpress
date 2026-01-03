@@ -254,7 +254,30 @@ function saveStockAdjustment() {
         newStock = quantity;
     }
     
-    alert(`Stock adjustment saved! New stock: ${newStock}\nNote: This is a demo. In production, this would update the WooCommerce database.`);
+    // Send update request
+    fetch(`/api/products/${productId}/stock`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            quantity: newStock,
+            reason: reason
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Stock updated successfully!');
+            location.reload();
+        } else {
+            alert('❌ Error updating stock: ' + (data.message || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        alert('❌ Error updating stock: ' + error.message);
+    });
+    
     adjustModal.hide();
 }
 
@@ -272,8 +295,8 @@ function deleteProduct(productId, productName) {
     }
     
     // Send delete request
-    fetch(`/api/products/${productId}`, {
-        method: 'DELETE',
+    fetch(`/api/products/${productId}/delete`, {
+        method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         }
