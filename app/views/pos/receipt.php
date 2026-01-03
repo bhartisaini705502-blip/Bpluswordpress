@@ -293,7 +293,7 @@
                         // line_subtotal = price before discount (excl tax)
                         // line_total = price after discount (excl tax)
                         // tax_amount = tax on discounted price
-                        $itemTax = (float)($item['tax_amount'] ?? 0);
+                        $itemTax = (float)($item['tax_amount'] ?? $item['line_tax'] ?? 0);
                         $lineSubtotal = (float)($item['line_subtotal'] ?? 0);
                         $lineTotal = (float)($item['total'] ?? $item['line_total'] ?? 0);
                         
@@ -324,6 +324,15 @@
                              $taxPercent = ($itemTax / ($unitPrice * $quantity)) * 100;
                         } else {
                             $taxPercent = 0;
+                        }
+                        
+                        // Round tax percent to nearest integer or 0.5 for common rates (5%, 12%, 18%, 28%)
+                        if ($taxPercent > 0) {
+                            if (abs($taxPercent - 5) < 0.5) $taxPercent = 5;
+                            elseif (abs($taxPercent - 12) < 0.5) $taxPercent = 12;
+                            elseif (abs($taxPercent - 18) < 0.5) $taxPercent = 18;
+                            elseif (abs($taxPercent - 28) < 0.5) $taxPercent = 28;
+                            else $taxPercent = round($taxPercent, 1);
                         }
                         
                         // Group tax by rate
@@ -373,12 +382,19 @@
         </table>
         
         <!-- Tax Summary -->
-        <?php if (!empty($taxBreakdown)): ?>
+        <?php 
+        // If breakdown is empty but order has tax, show it as a general tax
+        if (empty($taxBreakdown) && ($order['tax_amount'] ?? 0) > 0) {
+            $taxBreakdown['Tax'] = (float)$order['tax_amount'];
+        }
+        
+        if (!empty($taxBreakdown)): 
+        ?>
         <div class="tax-summary">
             <strong>Tax Breakdown:</strong>
             <?php foreach ($taxBreakdown as $rate => $amount): ?>
             <div>
-                <span>GST @ <?php echo $rate; ?>%:</span>
+                <span><?php echo is_numeric($rate) ? "GST @ $rate%" : $rate; ?>:</span>
                 <span>₹<?php echo number_format($amount, 2); ?></span>
             </div>
             <?php endforeach; ?>

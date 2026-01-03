@@ -76,6 +76,7 @@ class Order extends BaseModel {
                     oim4.meta_value as tax_amount,
                     oim5.meta_value as line_subtotal,
                     oim6.meta_value as line_tax_data,
+                    oim7.meta_value as line_tax,
                     pm1.meta_value as regular_price,
                     pm2.meta_value as sale_price
                 FROM {$this->prefix}woocommerce_order_items oi
@@ -85,6 +86,7 @@ class Order extends BaseModel {
                 LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim4 ON oi.order_item_id = oim4.order_item_id AND oim4.meta_key = '_line_tax'
                 LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim5 ON oi.order_item_id = oim5.order_item_id AND oim5.meta_key = '_line_subtotal'
                 LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim6 ON oi.order_item_id = oim6.order_item_id AND oim6.meta_key = '_line_tax_data'
+                LEFT JOIN {$this->prefix}woocommerce_order_itemmeta oim7 ON oi.order_item_id = oim7.order_item_id AND oim7.meta_key = '_line_tax'
                 LEFT JOIN {$this->prefix}postmeta pm1 ON oim3.meta_value = pm1.post_id AND pm1.meta_key = '_regular_price'
                 LEFT JOIN {$this->prefix}postmeta pm2 ON oim3.meta_value = pm2.post_id AND pm2.meta_key = '_sale_price'
                 WHERE oi.order_id = ?
