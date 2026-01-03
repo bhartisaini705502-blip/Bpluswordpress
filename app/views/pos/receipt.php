@@ -448,7 +448,7 @@
         
         <!-- Payment Info -->
         <div class="payment-info">
-            <strong>Payment Method: <?php echo strtoupper(htmlspecialchars($order['payment_method'] ?? 'CASH')); ?></strong>
+            <!--<strong>Payment Method: <?php echo strtoupper(htmlspecialchars($order['payment_method'] ?? 'CASH')); ?></strong> -->
             
             <?php if (!empty($order['split_payments'])): ?>
             <div class="split-payment-details">
