@@ -317,25 +317,25 @@
                         // Total discount shown
                         $totalDiscount = $mrpDiscount + $couponDiscount;
                         
-                        // Final price (line_total after discount + tax)
-                        $finalPrice = $lineTotal + $itemTax;
+                        // Final price is already tax-inclusive in this case
+                        // lineTotal (total) in WC is usually excluding tax unless configured otherwise
+                        // But user says tax is included in sales price.
                         
-                        // Calculate actual tax percentage from WooCommerce line data
-                        // Use line_total (after discount) as the tax base, not line_subtotal
-                        if ($itemTax > 0) {
-                            if ($lineTotal > 0) {
-                                $taxPercent = ($itemTax / $lineTotal) * 100;
-                            } elseif ($quantity > 0 && $unitPrice > 0) {
-                                // Fallback calculation
-                                $taxPercent = ($itemTax / ($unitPrice * $quantity)) * 100;
-                            } else {
-                                $taxPercent = 0;
-                            }
+                        $itemTax = (float)($item['tax_amount'] ?? $item['line_tax'] ?? 0);
+                        $lineTotal = (float)($item['total'] ?? $item['line_total'] ?? 0);
+                        
+                        // If tax is included, the "Total" should be the sum of lineTotal + itemTax
+                        $finalPrice = $lineTotal + $itemTax;
+                        $exclusivePrice = $lineTotal;
+
+                        // Calculate actual tax percentage
+                        if ($itemTax > 0 && $exclusivePrice > 0) {
+                            $taxPercent = ($itemTax / $exclusivePrice) * 100;
                         } else {
                             $taxPercent = 0;
                         }
                         
-                        // Round tax percent to nearest integer or 0.5 for common rates (5%, 12%, 18%, 28%)
+                        // Normalize tax percent
                         if ($taxPercent > 0) {
                             if (abs($taxPercent - 5) < 0.5) $taxPercent = 5;
                             elseif (abs($taxPercent - 12) < 0.5) $taxPercent = 12;
@@ -347,18 +347,6 @@
                         // Group tax by rate
                         if ($itemTax > 0) {
                             $taxKey = number_format($taxPercent, 2);
-                            
-                            // Check for line_tax_data which is a serialized array in WooCommerce
-                            if (!empty($item['line_tax_data'])) {
-                                try {
-                                    $taxData = unserialize($item['line_tax_data']);
-                                    if (isset($taxData['total']) && is_array($taxData['total'])) {
-                                        // If we have multiple taxes, we might need to iterate
-                                        // For now, let's stick to the main rate calculated
-                                    }
-                                } catch (Exception $e) {}
-                            }
-
                             if (!isset($taxBreakdown[$taxKey])) {
                                 $taxBreakdown[$taxKey] = 0;
                             }
@@ -369,18 +357,14 @@
                     <td>
                         <div class="item-name"><?php echo htmlspecialchars($item['product_name'] ?? $item['name']); ?></div>
                         <div class="item-details">
-                            MRP: ₹<?php echo number_format($mrp, 2); ?> × <?php echo $quantity; ?><br>
-                            <?php if ($totalDiscount > 0): ?>
-                                Discount: ₹<?php echo number_format($totalDiscount, 2); ?><br>
-                            <?php endif; ?>
+                            Qty: <?php echo $quantity; ?> @ ₹<?php echo number_format($finalPrice / $quantity, 2); ?>
                             <?php if ($itemTax > 0): ?>
-                                Tax @ <?php echo number_format($taxPercent, 2); ?>%: ₹<?php echo number_format($itemTax, 2); ?><br>
+                                <br><small>(Incl. Tax @ <?php echo number_format($taxPercent, 2); ?>%: ₹<?php echo number_format($itemTax, 2); ?>)</small>
                             <?php endif; ?>
-                            Final: ₹<?php echo number_format($finalPrice, 2); ?>
                         </div>
                     </td>
                     <td class="text-right"><?php echo $quantity; ?></td>
-                    <td class="text-right">₹<?php echo number_format($unitPrice, 2); ?></td>
+                    <td class="text-right">₹<?php echo number_format($finalPrice / $quantity, 2); ?></td>
                     <td class="text-right">₹<?php echo number_format($finalPrice, 2); ?></td>
                 </tr>
                 <?php 
@@ -429,8 +413,8 @@
         <!-- Totals -->
         <div class="totals">
             <div>
-                <span>Subtotal:</span>
-                <span>₹<?php echo number_format($order['subtotal'] ?? $order['total'], 2); ?></span>
+                <span>Subtotal (Excl. Tax):</span>
+                <span>₹<?php echo number_format($order['total'] - $orderTax, 2); ?></span>
             </div>
             <?php if (($order['discount_amount'] ?? 0) > 0): ?>
             <div>
@@ -439,11 +423,11 @@
             </div>
             <?php endif; ?>
             <div>
-                <span>Tax:</span>
-                <span>₹<?php echo number_format($order['tax_amount'] ?? $order['tax'] ?? 0, 2); ?></span>
+                <span>Total Tax:</span>
+                <span>₹<?php echo number_format($orderTax, 2); ?></span>
             </div>
             <div class="grand-total">
-                <span>TOTAL:</span>
+                <span>TOTAL (Incl. Tax):</span>
                 <span>₹<?php echo number_format($order['total'], 2); ?></span>
             </div>
         </div>
