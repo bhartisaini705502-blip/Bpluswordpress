@@ -289,11 +289,16 @@
                         // Get MRP and pricing info
                         $regularPrice = (float)($item['regular_price'] ?? 0);
                         
-                        // Use actual order data from WooCommerce
                         // line_subtotal = price before discount (excl tax)
                         // line_total = price after discount (excl tax)
                         // tax_amount = tax on discounted price
                         $itemTax = (float)($item['tax_amount'] ?? $item['line_tax'] ?? 0);
+                        
+                        // DEBUG: Capture if tax is zero but present
+                        if ($itemTax == 0 && isset($item['tax_amount'])) {
+                            // Possible string zero or null
+                        }
+
                         $lineSubtotal = (float)($item['line_subtotal'] ?? 0);
                         $lineTotal = (float)($item['total'] ?? $item['line_total'] ?? 0);
                         
@@ -317,11 +322,15 @@
                         
                         // Calculate actual tax percentage from WooCommerce line data
                         // Use line_total (after discount) as the tax base, not line_subtotal
-                        if ($itemTax > 0 && $lineTotal > 0) {
-                            $taxPercent = ($itemTax / $lineTotal) * 100;
-                        } elseif ($itemTax > 0 && $quantity > 0 && $unitPrice > 0) {
-                             // Fallback calculation
-                             $taxPercent = ($itemTax / ($unitPrice * $quantity)) * 100;
+                        if ($itemTax > 0) {
+                            if ($lineTotal > 0) {
+                                $taxPercent = ($itemTax / $lineTotal) * 100;
+                            } elseif ($quantity > 0 && $unitPrice > 0) {
+                                // Fallback calculation
+                                $taxPercent = ($itemTax / ($unitPrice * $quantity)) * 100;
+                            } else {
+                                $taxPercent = 0;
+                            }
                         } else {
                             $taxPercent = 0;
                         }
@@ -383,9 +392,25 @@
         
         <!-- Tax Summary -->
         <?php 
-        // If breakdown is empty but order has tax, show it as a general tax
-        if (empty($taxBreakdown) && ($order['tax_amount'] ?? 0) > 0) {
-            $taxBreakdown['Tax'] = (float)$order['tax_amount'];
+        // Force display of tax if total tax > 0 but breakdown is empty
+        $orderTax = (float)($order['tax_amount'] ?? $order['tax'] ?? 0);
+        if (empty($taxBreakdown) && $orderTax > 0) {
+            // Check if we can estimate the rate
+            $orderTotal = (float)($order['total'] ?? 0);
+            $orderSubtotal = (float)($order['subtotal'] ?? 0);
+            $baseForTax = $orderSubtotal > 0 ? $orderSubtotal : ($orderTotal - $orderTax);
+            
+            if ($baseForTax > 0) {
+                $estimatedRate = round(($orderTax / $baseForTax) * 100);
+                // Standardize common rates
+                if (abs($estimatedRate - 5) <= 1) $estimatedRate = 5;
+                elseif (abs($estimatedRate - 12) <= 1) $estimatedRate = 12;
+                elseif (abs($estimatedRate - 18) <= 1) $estimatedRate = 18;
+                
+                $taxBreakdown[(string)$estimatedRate] = $orderTax;
+            } else {
+                $taxBreakdown['Tax'] = $orderTax;
+            }
         }
         
         if (!empty($taxBreakdown)): 

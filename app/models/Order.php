@@ -46,7 +46,8 @@ class Order extends BaseModel {
                     pm3.meta_value as tax,
                     pm4.meta_value as customer_id,
                     pm5.meta_value as payment_method,
-                    pm6.meta_value as payment_method_title
+                    pm6.meta_value as payment_method_title,
+                    pm7.meta_value as tax_amount
                 FROM {$this->prefix}posts p
                 LEFT JOIN {$this->prefix}postmeta pm1 ON p.ID = pm1.post_id AND pm1.meta_key = '_order_total'
                 LEFT JOIN {$this->prefix}postmeta pm2 ON p.ID = pm2.post_id AND pm2.meta_key = '_order_subtotal'
@@ -54,6 +55,7 @@ class Order extends BaseModel {
                 LEFT JOIN {$this->prefix}postmeta pm4 ON p.ID = pm4.post_id AND pm4.meta_key = '_customer_user'
                 LEFT JOIN {$this->prefix}postmeta pm5 ON p.ID = pm5.post_id AND pm5.meta_key = '_payment_method'
                 LEFT JOIN {$this->prefix}postmeta pm6 ON p.ID = pm6.post_id AND pm6.meta_key = '_payment_method_title'
+                LEFT JOIN {$this->prefix}postmeta pm7 ON p.ID = pm7.post_id AND pm7.meta_key = '_order_tax'
                 WHERE p.ID = ?
                 AND p.post_type = 'shop_order'
                 LIMIT 1";
