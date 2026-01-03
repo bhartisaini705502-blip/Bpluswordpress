@@ -295,7 +295,7 @@
                         // tax_amount = tax on discounted price
                         $itemTax = (float)($item['tax_amount'] ?? 0);
                         $lineSubtotal = (float)($item['line_subtotal'] ?? 0);
-                        $lineTotal = (float)($item['total'] ?? 0);
+                        $lineTotal = (float)($item['total'] ?? $item['line_total'] ?? 0);
                         
                         // Calculate selling price per unit (before coupon discount)
                         $unitPrice = ($quantity > 0) ? ($lineSubtotal / $quantity) : 0;
@@ -319,6 +319,9 @@
                         // Use line_total (after discount) as the tax base, not line_subtotal
                         if ($itemTax > 0 && $lineTotal > 0) {
                             $taxPercent = ($itemTax / $lineTotal) * 100;
+                        } elseif ($itemTax > 0 && $quantity > 0 && $unitPrice > 0) {
+                             // Fallback calculation
+                             $taxPercent = ($itemTax / ($unitPrice * $quantity)) * 100;
                         } else {
                             $taxPercent = 0;
                         }
@@ -389,6 +392,13 @@
                 <span>₹<?php echo number_format($order['total'], 2); ?></span>
             </div>
         </div>
+
+        <!-- Debugging Info (Hidden) -->
+        <!-- 
+        Order Tax: <?php echo $order['tax_amount'] ?? 'N/A'; ?>
+        Items Count: <?php echo count($items); ?>
+        Tax Breakdown Keys: <?php echo implode(', ', array_keys($taxBreakdown)); ?>
+        -->
         
         <!-- Payment Info -->
         <div class="payment-info">
