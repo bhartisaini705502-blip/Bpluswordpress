@@ -2672,7 +2672,13 @@
                 data: JSON.stringify({ csrf_token: CSRF_TOKEN }),
                 success: function(response) {
                     if (response.success) {
-                        cart = response.cart;
+                        cart = response.cart || {};
+                        // Ensure each item in cart has necessary numeric fields
+                        Object.keys(cart).forEach(id => {
+                            cart[id].price = parseFloat(cart[id].price) || 0;
+                            cart[id].quantity = parseFloat(cart[id].quantity) || 0;
+                            cart[id].discount = parseFloat(cart[id].discount) || 0;
+                        });
                         selectedDiscount = parseFloat(response.discount_percent) || 0;
                         $('#discountPercent').val(selectedDiscount);
                         
