@@ -2676,11 +2676,43 @@
                         // Ensure each item in cart has necessary numeric fields
                         Object.keys(cart).forEach(id => {
                             cart[id].price = parseFloat(cart[id].price) || 0;
+                            cart[id].regular_price = parseFloat(cart[id].regular_price) || cart[id].price;
                             cart[id].quantity = parseFloat(cart[id].quantity) || 0;
-                            cart[id].discount = parseFloat(cart[id].discount) || 0;
+                            cart[id].item_discount = parseFloat(cart[id].item_discount) || 0;
+                            cart[id].tax_rate = parseFloat(cart[id].tax_rate) || 0.05;
                         });
                         selectedDiscount = parseFloat(response.discount_percent) || 0;
                         $('#discountPercent').val(selectedDiscount);
+                        
+                        // Handle coupon resumption
+                        if (response.coupon_code) {
+                            appliedCoupon = {
+                                code: response.coupon_code,
+                                discount_amount: parseFloat(response.coupon_discount) || 0
+                            };
+                            $('#cartHeaderCouponCode').val(response.coupon_code);
+                            $('#appliedCouponBox').show();
+                            $('#appliedCouponName').text(response.coupon_code);
+                            $('#appliedCouponAmount').text(formatPrice(appliedCoupon.discount_amount));
+                        } else {
+                            appliedCoupon = null;
+                            $('#appliedCouponBox').hide();
+                            $('#cartHeaderCouponCode').val('');
+                        }
+
+                        // Handle loyalty points resumption
+                        if (response.points_redeemed > 0) {
+                            redeemedPoints = {
+                                points: parseInt(response.points_redeemed),
+                                discount_amount: parseFloat(response.points_discount) || 0
+                            };
+                            $('#redeemedPointsBox').show();
+                            $('#redeemedPointsCount').text(redeemedPoints.points);
+                            $('#redeemedPointsAmount').text(formatPrice(redeemedPoints.discount_amount));
+                        } else {
+                            redeemedPoints = null;
+                            $('#redeemedPointsBox').hide();
+                        }
                         
                         if (response.customer_id && response.customer_name) {
                             selectedCustomer = {

@@ -306,6 +306,20 @@ class APIController extends BaseController {
             // Return cart data
             $cartData = json_decode($order['cart_data'], true);
             
+            // Handle extended cart data format
+            if (isset($cartData['cart'])) {
+                $couponCode = $cartData['coupon_code'] ?? '';
+                $couponDiscount = $cartData['coupon_discount'] ?? 0;
+                $pointsRedeemed = $cartData['points_redeemed'] ?? 0;
+                $pointsDiscount = $cartData['points_discount'] ?? 0;
+                $cartData = $cartData['cart'];
+            } else {
+                $couponCode = '';
+                $couponDiscount = 0;
+                $pointsRedeemed = 0;
+                $pointsDiscount = 0;
+            }
+            
             $this->json([
                 'success' => true,
                 'message' => 'Order resumed successfully',
@@ -313,7 +327,11 @@ class APIController extends BaseController {
                 'customer_id' => $order['customer_id'],
                 'customer_name' => $order['customer_name'],
                 'customer_email' => $order['customer_email'],
-                'discount_percent' => $order['discount_percent']
+                'discount_percent' => $order['discount_percent'],
+                'coupon_code' => $couponCode,
+                'coupon_discount' => $couponDiscount,
+                'points_redeemed' => $pointsRedeemed,
+                'points_discount' => $pointsDiscount
             ]);
         } catch (Exception $e) {
             error_log("Error resuming order: " . $e->getMessage());
