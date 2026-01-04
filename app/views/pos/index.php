@@ -2017,7 +2017,7 @@
                     tax_status: product.tax_status || 'taxable',
                     quantity: 1,
                     item_discount: 0, // Additional cashier discount
-                    tax_rate: product.tax_rate || 0.05 // Use 5% tax from product data
+                    tax_rate: product.tax_rate !== undefined ? parseFloat(product.tax_rate) : 0.05
                 };
             }
 

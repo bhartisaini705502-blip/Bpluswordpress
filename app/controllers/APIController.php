@@ -23,42 +23,93 @@ class APIController extends BaseController {
         $offset = ($page - 1) * $limit;
         
         $productModel = new Product();
+        $db = Database::getInstance();
+        
+        // Fetch active custom tax rules
+        try {
+            $taxRules = $db->fetchAll("SELECT * FROM pos_custom_tax_rules WHERE is_active = true ORDER BY priority DESC");
+        } catch (Exception $e) {
+            $taxRules = [];
+        }
+        
+        $products = [];
+        $total = 0;
+        $isBarcode = false;
         
         if (!empty($search)) {
-            // First try exact barcode match (_ywbc_barcode_display_value)
+            // First try exact barcode match
             $product = $productModel->getProductByBarcode($search);
             if ($product) {
-                $this->json([
-                    'success' => true,
-                    'products' => [$product],
-                    'is_barcode' => true,
-                    'total' => 1
-                ]);
-                return;
+                $products = [$product];
+                $isBarcode = true;
+                $total = 1;
+            } else {
+                // Then try exact SKU match
+                $product = $productModel->getProductBySku($search);
+                if ($product) {
+                    $products = [$product];
+                    $isBarcode = true;
+                    $total = 1;
+                } else {
+                    // Otherwise search by name/SKU/barcode (partial match)
+                    $products = $productModel->searchProducts($search, $limit);
+                    $total = count($products); // This is an approximation for partial search
+                }
             }
-            
-            // Then try exact SKU match
-            $product = $productModel->getProductBySku($search);
-            if ($product) {
-                $this->json([
-                    'success' => true,
-                    'products' => [$product],
-                    'is_barcode' => true,
-                    'total' => 1
-                ]);
-                return;
-            }
-            
-            // Otherwise search by name/SKU/barcode (partial match)
-            $products = $productModel->searchProducts($search, $limit);
         } else {
             $products = $productModel->getAllProducts($limit, $offset);
+        }
+        
+        // Enrich products with applicable tax rate based on custom rules
+        foreach ($products as &$product) {
+            $applicableRate = 0.05; // System default
+            $matchedRule = null;
+            
+            // Get product categories
+            $productCats = [];
+            try {
+                $prefix = $db->getPrefix();
+                $catSql = "SELECT t.term_id FROM {$prefix}terms t 
+                          JOIN {$prefix}term_taxonomy tt ON t.term_id = tt.term_id 
+                          JOIN {$prefix}term_relationships tr ON tt.term_taxonomy_id = tr.term_taxonomy_id 
+                          WHERE tr.object_id = ? AND tt.taxonomy = 'product_cat'";
+                $cats = $db->fetchAll($catSql, [$product['id']]);
+                foreach ($cats as $cat) {
+                    $productCats[] = $cat['term_id'];
+                }
+            } catch (Exception $e) {}
+            
+            // Match custom rules
+            foreach ($taxRules as $rule) {
+                $match = false;
+                if ($rule['rule_type'] === 'all') {
+                    $match = true;
+                } elseif ($rule['rule_type'] === 'category' && !empty($rule['category_id'])) {
+                    if (in_array($rule['category_id'], $productCats)) {
+                        $match = true;
+                    }
+                } elseif ($rule['rule_type'] === 'price_range') {
+                    $price = (float)$product['price'];
+                    if ($price >= $rule['min_price'] && $price <= $rule['max_price']) {
+                        $match = true;
+                    }
+                }
+                
+                if ($match) {
+                    $applicableRate = (float)$rule['tax_rate'] / 100;
+                    $matchedRule = $rule['rule_name'];
+                    break;
+                }
+            }
+            
+            $product['tax_rate'] = $applicableRate;
+            $product['matched_tax_rule'] = $matchedRule;
         }
         
         $this->json([
             'success' => true,
             'products' => $products,
-            'is_barcode' => false,
+            'is_barcode' => $isBarcode,
             'page' => $page,
             'limit' => $limit
         ]);
