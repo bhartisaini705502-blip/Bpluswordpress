@@ -16,6 +16,13 @@ class BaseModel {
     }
 
     /**
+     * Get the database connection
+     */
+    public function getConnection() {
+        return $this->db;
+    }
+
+    /**
      * Find record by ID
      */
     public function find($id) {

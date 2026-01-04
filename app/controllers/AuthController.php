@@ -43,6 +43,13 @@ class AuthController extends BaseController {
         }
         
         $userModel = new User();
+        
+        // Check if database connection is available
+        if (!$userModel->getConnection()) {
+            Session::setFlash('error', 'Database connection timed out. Please check if your remote database server (srv1642.hstgr.io) is accessible and allowing connections.', 'danger');
+            $this->redirect('/login');
+        }
+
         $user = $userModel->getUserByUsername($username);
         
         if (!$user) {

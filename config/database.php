@@ -53,7 +53,15 @@ class Database {
             
         } catch (PDOException $e) {
             // Log error
-            error_log("Database connection failed: " . $e->getMessage());
+            $errorMsg = "Database connection failed to {$db['host']}: " . $e->getMessage();
+            error_log($errorMsg);
+            
+            // In development, we want to see the error but not crash everything immediately
+            // so we can show a nice error message on the login page
+            if ($this->config['app']['environment'] === 'development') {
+                $this->connection = null;
+                return;
+            }
             
             // Show user-friendly error
             die("Database connection failed. Please check your configuration.");
